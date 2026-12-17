@@ -9,9 +9,9 @@ From this Git checkout with Node >=22.18 and npm:
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
-npm run replay -- --input fixtures/synthetic.csv --split 120 --out runs/synthetic
-cat runs/synthetic/report.md
-cat runs/synthetic/result.json
+npm run replay -- --input fixtures/synthetic.csv --split 120 --out runs/synthetic-v2
+cat runs/synthetic-v2/report.md
+cat runs/synthetic-v2/result.json
 ```
 
 Only installation needs the package registry. No environment variables, credentials, hosted model, or paid API are needed. For RCAEval, select **only** a sanitized `simple_metrics.csv` outside Git and replace `120` with the split in Unix seconds. Keep labels, injection metadata, original datasets and evaluation answers outside the project. Never point the workers at a dataset directory. Use a dedicated private output directory and one writer at a time.
@@ -23,7 +23,19 @@ Tirion is the primary implementation tool; ChatGPT Codex assisted with initial r
 1. **Investigator** (`investigate.js`) reads the selected telemetry file, not sibling files. It writes `handoff.json` with both medians, counts, delta, eligible rank and decision. `telemetry.js` supplies the shared numeric CSV parser.
 2. **Verifier/report worker** (`report.js`) re-reads telemetry. `verify.js` independently computes per-side statistics, rank and decision without calling the investigator. A mismatch fails the command; only checked evidence becomes `report.md`. The Markdown renderer is not a scoring interface. External scorers can read the atomic `result.json`: schema version 1, `alert` or `abstain`, full service column and unrounded shift (both null on abstention), reason and both receipt IDs. A failed check is not an abstention: the job fails without publishing a new result.
 
-This is governed command execution, not LLM reasoning or a hosted agent deployment. A later Omega agent layer can consume the same handoff and call the same verifier without changing the external result contract.
+Replay is deterministic governed command execution, not LLM reasoning. The separate `triage` command adds two Omega agents without changing replay or its result contract.
+
+### Opt-in local triage
+
+With an already-installed, tool-capable **local** Ollama model and an offline-only Ollama server on `127.0.0.1:11434`, substitute its model name here:
+
+```sh
+npm run triage -- --local-model <installed-model> --input fixtures/synthetic.csv --split 120 --out runs/triage-v2
+```
+
+No model is selected implicitly. Without `--local-model` the command fails before replay, rather than returning a scripted result. The adapter uses only the local chat endpoint, sends no API key and refuses redirects. Run your own local server with cloud features disabled; the client cannot attest how a server implements inference. No live inference was run for this milestone.
+
+`triage.js` registers an investigator and reviewer with Omega Core 1.4.0 `defineTeam` (`previous` handoff). The investigator has one no-argument tool for the preselected replay. Only an exact copy of its verified finding can cross to the reviewer. The reviewer calls a reference-check tool with the job and both receipt IDs, then returns the checked finding and a bounded human follow-up. The CLI renders that result as a short morning report. Neither agent receives the CLI input path, environment, raw measurements or labels. Unexpected claims, references, tools or prose fail closed. An unsuccessful review does not invalidate a successful numerical replay or produce an agent report. Retry the command: the conversation starts over, but intact replay checkpoints and receipts are reused. No conversation history is required for recovery.
 
 ## Reading a finding
 
@@ -33,13 +45,17 @@ Compare `[split−120, split)` with `[split, split+120)`. A service needs at lea
 
 ## Restart and evidence
 
-Rerun the same command with the same output directory. Under `jobs/<job-id>/`, the key binds telemetry SHA-256, split, analysis version, threshold, time/sample policy and current repository HEAD. HEAD identifies the attached checkout, not uncommitted changes; bump the analysis version when changing semantics. Keep the input unchanged during execution. Atomic renames publish artifacts and then the checksummed checkpoint. A step can be reused only with its recorded receipt ID and matching output hash. Rebuilding the investigator invalidates verification. These hashes detect accidental corruption, not malicious rewrites. A stop before checkpoint publication can repeat uncheckpointed work.
+Start with a **fresh path** for this version. Older unmarked output trees (including the first milestone’s `runs/synthetic`) are never adopted: leave them intact and change `--out`. A fresh directory may contain the selected CSV, but not reserved output names. `.nightshift-owner` identifies the output format. On a local filesystem, an exclusive SQLite transaction serializes writers and releases its lock if the process dies. Top-level report/result files are hard-linked to private, content-checked publications. A foreign file, symlink or edited publication is not overwritten. Do not modify the reserved state or use a shared/network filesystem.
+
+`current.json` is the atomic attempt marker. Treat only `completed` as current success; `running` can also mean interrupted. For a consistent concurrent read, read the completed marker, then `jobs/<job>/result.json` and report, and recheck the attempt ID/status. Retrying clears the owned top-level publication before validating the new attempt. Failure marks that attempt `failed`; the prior job’s files remain available by ID. If a command cannot identify an output directory or cannot acquire ownership/the lock, it cannot record an attempt there. Use a private local disk with space for retained artifacts; no automatic retention policy is applied.
+
+Rerun the same command with the same output directory. Under `jobs/<job-id>/`, the key binds telemetry SHA-256, split, analysis version, threshold, time/sample policy, repository HEAD and a fingerprint of the working analysis/coordinator sources and lockfile. An uncommitted change to those bytes invalidates reuse even at the same HEAD. Keep the input unchanged during execution. Atomic renames publish artifacts and then the checksummed checkpoint. A step can be reused only with its recorded receipt ID and matching output hash. Rebuilding the investigator invalidates verification. These hashes detect accidental corruption, not malicious rewrites. A stop before checkpoint publication can repeat uncheckpointed work.
 
 `events.jsonl` records timestamps, job IDs, starts, completions, failures and reuse without raw samples or personal paths. Inspect it alongside the handoff and receipts to distinguish a new check from a cache hit. Omega's own `.omega/` state is private and may contain local paths. Do not publish the output tree, raw metrics or private logs. See [the evidence checklist](AGENTS.md) before sharing any reviewed log.
 
 ## Checks actually run
 
-On Node 26.10.0, `npm test` passed all seven tests. The recovery test kills a separate replay process after the investigator saves its receipt, starts a new harness, checks the reused ID, and confirms only one investigator completion. Tests also exercise malformed input, window boundaries, sample counts, ties, subthreshold changes, independent rejection of a wrong median, changed inputs and thresholds, bad checkpoints and artifacts, and the published JSON contract.
+On Node 26.10.0, `npm test` passed all 18 tests. Before the coordinator change, the six initial output-safety regressions all failed on the first milestone. The final suite covers foreign files and dangling symlinks, writer contention, failed attempts after success, source fingerprints and archival. Three offline agent tests exercise the real Omega team runtime with a scripted test fixture, including altered claims, wrong receipts, abstention and recovery. They are **not** live model runs. The recovery test kills a separate replay process after the investigator saves its receipt, starts a new harness, checks the reused ID, and confirms only one investigator completion. Tests also exercise malformed input, window boundaries, sample counts, ties, subthreshold changes, independent rejection of a wrong median, changed inputs and thresholds, bad checkpoints and artifacts, and the published JSON contract.
 
 The synthetic CLI run at split 120 reported `checkoutservice_cpu`: median 10 → 17.125 (**+7.125**), ahead of `frontend_cpu` (+2), with 60 measurements per service per side. This was a short local replay, not a six-hour unattended run or a live evaluation on RCAEval.
 

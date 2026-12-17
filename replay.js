@@ -1,6 +1,7 @@
 import {defineHarness} from '@future-agi/omega-sdk';
 import {createHash,randomUUID} from 'node:crypto';
-import {appendFileSync,existsSync,mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync,renameSync,rmSync} from 'node:fs';
+import {atomic,withAttempt} from './output.js';
 import {join,resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -9,10 +10,8 @@ import {number,policy} from './telemetry.js';
 const root = fileURLToPath(new URL('.',import.meta.url));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const digest = file => hash(readFileSync(file));
-function atomic(path,bytes) {
-  const tmp = `${path}.${randomUUID()}.tmp`;
-  try { writeFileSync(tmp,bytes,{mode:0o600}); renameSync(tmp,path); }
-  finally { rmSync(tmp,{force:true}); }
+export function sourceFingerprint(base=root) {
+  return hash(JSON.stringify(['telemetry.js','investigate.js','verify.js','report.js','replay.js','output.js','package-lock.json'].map(name=>[name,digest(join(base,name))])));
 }
 function checkpoint(path,job) {
   if (!existsSync(path)) return {};
@@ -25,15 +24,20 @@ function checkpoint(path,job) {
 function valid(entry,file) {
   return typeof entry?.id === 'string' && entry.id.length > 0 && existsSync(file) && entry.hash === digest(file);
 }
-export async function replay(options,afterInvestigation = ()=>{}) {
+export function replay(options,afterInvestigation = ()=>{},onVerified = ()=>{}) {
+  return withAttempt(resolve(options.out),ctx=>execute(options,afterInvestigation,onVerified,ctx));
+}
+async function execute(options,afterInvestigation,onVerified,{event,identify}) {
   const input = resolve(options.input), out = resolve(options.out);
   const split = number(String(options.split)), threshold = number(String(options['min-delta'] ?? 5));
   if (!Number.isSafeInteger(split) || threshold === null || threshold < 0) throw Error('invalid split or threshold');
   if (!input.endsWith('.csv')) throw Error('select a sanitized .csv file');
   const inputHash = digest(input);
   const commit = execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
-  const config = {inputHash,split,threshold,policy,commit};
+  const fingerprint=sourceFingerprint();
+  const config = {inputHash,split,threshold,policy,commit,fingerprint};
   const job = hash(JSON.stringify(config));
+  identify(job);
   const dir = join(out,'jobs',job);
   mkdirSync(dir,{recursive:true,mode:0o700});
   const state = join(dir,'checkpoint.json'), handoff = join(dir,'handoff.json'), report = join(dir,'report.md');
@@ -42,9 +46,6 @@ export async function replay(options,afterInvestigation = ()=>{}) {
     const data = {job,steps};
     atomic(state,JSON.stringify({data,checksum:hash(JSON.stringify(data))}));
   };
-  const event = (action,step,receiptId) => appendFileSync(join(out,'events.jsonl'),JSON.stringify({time:new Date().toISOString(),job,action,step,receiptId})+'\n',{mode:0o600});
-  for (const name of ['result.json','report.md']) rmSync(join(out,name),{force:true});
-  event('start');
   const harness = await defineHarness({name:'nightshift-replay',rootDir:join(dir,'.omega')}).start();
   async function run(step,file,args) {
     const tmp = `${file}.${randomUUID()}.tmp`;
@@ -75,12 +76,28 @@ export async function replay(options,afterInvestigation = ()=>{}) {
     if (digest(input) !== inputHash) throw Error('input changed during replay');
     const {status,service,delta,reason} = JSON.parse(readFileSync(handoff));
     const result = {schemaVersion:1,status,service,delta,reason,receiptIds:{investigator:steps.investigate.id,verifier:steps.verify.id}};
-    atomic(join(out,'report.md'),readFileSync(report));
-    atomic(join(out,'result.json'),JSON.stringify(result,null,2)+'\n');
-    event('finished'); return result;
+    atomic(join(dir,'result.json'),JSON.stringify(result,null,2)+'\n');
+    onVerified({commit,fingerprint,job,...result});
+    return {result,report:readFileSync(report)};
   } finally { await harness.stop(); }
 }
 if (import.meta.main) {
-  const {values} = parseArgs({options:Object.fromEntries(['input','out','split','min-delta'].map(k=>[k,{type:'string'}]))});
-  console.log(JSON.stringify(await replay(values)));
+  const options=Object.fromEntries(['input','out','split','min-delta'].map(k=>[k,{type:'string'}]));
+  try {
+    let values;
+    try { ({values}=parseArgs({options})); }
+    catch {
+      // Only invalidate a destination when it is explicitly and unambiguously named.
+      const {tokens}=parseArgs({options,strict:false,allowPositionals:true,tokens:true});
+      const targets=tokens.filter(t=>t.kind==='option' && t.name==='out');
+      if(targets.length===1 && targets[0].value && !targets[0].value.startsWith('-')) {
+        await withAttempt(resolve(targets[0].value),()=>{throw Error('invalid replay arguments');});
+      }
+      throw Error('invalid replay arguments');
+    }
+    console.log(JSON.stringify(await replay(values)));
+  } catch(e){
+    const safe=['invalid replay arguments','invalid split or threshold','output busy','foreign output; select a fresh path','foreign ownership marker'];
+    console.error(safe.includes(e.message)?e.message:'Replay failed; inspect the private output directory.'); process.exitCode=1;
+  }
 }

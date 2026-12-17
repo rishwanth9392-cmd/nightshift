@@ -36,6 +36,9 @@ __pycache__/
 !fixtures/synthetic.csv
 out/
 jobs/
+.nightshift-owner
+.nightshift-state/
+current.json
 events.jsonl
 result.json
 report.md

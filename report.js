@@ -2,10 +2,10 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {check} from './verify.js';
 const [input,source,config,output] = process.argv.slice(2);
 const e = JSON.parse(readFileSync(source));
-const {split,threshold,commit,inputHash,policy} = JSON.parse(config);
+const {split,threshold,commit,fingerprint,inputHash,policy} = JSON.parse(config);
 check(readFileSync(input,'utf8'),split,threshold,e);
 const lines = ['# Morning CPU report','',`**${e.status}** — ${e.reason}. ${e.service ?? 'No unique qualifying symptom'}.`,
-  `Independent numerical check: passed. Commit: ${commit}. Input SHA-256: ${inputHash}.`,
+  `Independent numerical check: passed. Commit: ${commit}. Analysis fingerprint: ${fingerprint}. Input SHA-256: ${inputHash}.`,
   `Windows: [${split-policy.seconds}, ${split}) and [${split}, ${split+policy.seconds}); minimum ${policy.minimum} finite samples on each side; minimum increase ${threshold} input CPU units.`,
   `Dropped ${e.invalidTimes} invalid timestamps (whole file); ${e.invalidValues} invalid CPU cells (windows).`,
   `Leader / runner-up among sample-qualified services: ${e.ranked[0] ?? 'none'} / ${e.ranked[1] ?? 'none'}.`,'',
