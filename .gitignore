@@ -1,0 +1,37 @@
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.aws/
+secrets/
+credentials.json
+.sonar/
+.scannerwork/
+# Local agent state and unreviewed output
+.omega/
+.tirion/
+state/
+*.sqlite*
+*.db
+*.log
+runs/*
+!runs/README.md
+# Source datasets and archives
+data/
+datasets/
+*.parquet
+*.zip
+*.tar.gz
+# Development environments
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+coverage/
+dist/
