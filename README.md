@@ -53,9 +53,34 @@ Rerun the same command with the same output directory. Under `jobs/<job-id>/`, t
 
 `events.jsonl` records timestamps, job IDs, starts, completions, failures and reuse without raw samples or personal paths. Inspect it alongside the handoff and receipts to distinguish a new check from a cache hit. Omega's own `.omega/` state is private and may contain local paths. Do not publish the output tree, raw metrics or private logs. See [the evidence checklist](AGENTS.md) before sharing any reviewed log.
 
+## Overnight queue and morning report
+
+Each manifest is an explicit authorization list, not a directory scan. Copy the **format** of `fixtures/queue.json` into the ignored `state/authorized-queue.json` and select only sanitized local CSVs you have permission to analyze. `split` is an integer Unix timestamp; `minDelta` is optional. Input paths resolve relative to the manifest (absolute local paths also work). Never publish the private manifest. The checked-in fixture exercises one alert and one abstention on synthetic data; it is not a real-incident benchmark.
+
+For a short offline run or a reproducible interrupted-run drill, use separate fresh directories:
+
+```sh
+npm run overnight -- --dry-run --queue fixtures/queue.json --out runs/queue-short
+npm run dry-recovery -- runs/queue-recovery-new
+```
+
+**Six-hour command — only after separate go-ahead**, with the private authorized queue prepared, at least two entries, and a fresh local output directory. On macOS, `caffeinate -i` prevents idle system sleep while the foreground command runs:
+
+```sh
+caffeinate -i npm run overnight -- --six-hours --queue state/authorized-queue.json --out runs/overnight-six-hours
+```
+
+This uses deterministic Omega replay; it does not require or simulate a model. To run agent review for each job instead, use a separate output directory and explicitly add `--local-model <installed-tool-capable-model>` after verifying an offline-only local server. There is no scripted model fallback in the runner.
+
+The first pending job starts immediately on a fresh multi-job run, and the last is scheduled no earlier than six elapsed hours after launch. Between slots, a persistent Omega harness runs a read-only evidence check at most five minutes apart while waiting, and once before finishing. Receipts and actual timestamps distinguish audits from new investigations. Keep the machine awake and allow time for the final job. No run is certified solely by the flag: review start/end, elapsed time, failures, interruptions and audit gaps; do not add time from separate sessions together.
+
+The runner saves `progress.json` and refreshes `morning.md` after each job. The report separates findings, abstentions, failures and unfinished work, with relative evidence links. `queue-events.jsonl` contains session IDs, UTC times, ordinal case IDs, opaque job IDs, outcomes and audit receipts, not input paths or exception text. The underlying Omega state is private: do not publish the whole tree. Use a trusted local filesystem and do not edit state while running.
+
+To recover, rerun the **same command and output directory**. The writer lock releases on process death. The runner checks replay identity and artifact hashes before skipping a completed job; an unfinished or failed job calls replay again, reusing verified steps. A failed job does not stop later jobs; a finished queue with failures exits nonzero. A changed manifest or execution mode requires a new output directory. A restart has its own session ID and schedule; if everything is already complete it checks and exits rather than pretending to run overnight again. For a new uninterrupted evidence run, use a fresh directory.
+
 ## Checks actually run
 
-On Node 26.10.0, `npm test` passed all 18 tests. Before the coordinator change, the six initial output-safety regressions all failed on the first milestone. The final suite covers foreign files and dangling symlinks, writer contention, failed attempts after success, source fingerprints and archival. Three offline agent tests exercise the real Omega team runtime with a scripted test fixture, including altered claims, wrong receipts, abstention and recovery. They are **not** live model runs. The recovery test kills a separate replay process after the investigator saves its receipt, starts a new harness, checks the reused ID, and confirms only one investigator completion. Tests also exercise malformed input, window boundaries, sample counts, ties, subthreshold changes, independent rejection of a wrong median, changed inputs and thresholds, bad checkpoints and artifacts, and the published JSON contract.
+On Node 26.10.0, `npm test` passed all 22 tests, including queue timing, failure isolation, private-path redaction, evidence invalidation, writer exclusion and forced-stop recovery. After the suite, `npm run dry-recovery -- runs/overnight-dry-recovery` killed a real process mid-job: `case-1` was skipped after restart, and `case-2` reused its first investigator receipt and abstained. No qualifying six-hour run was started. The local Ollama CLI, default model store and macOS app were not found, and the loopback model API refused the connection: no live handoff or download took place. Before the coordinator change, the six initial output-safety regressions all failed on the first milestone. The final suite covers foreign files and dangling symlinks, writer contention, failed attempts after success, source fingerprints and archival. Three offline agent tests exercise the real Omega team runtime with a scripted test fixture, including altered claims, wrong receipts, abstention and recovery. They are **not** live model runs. The recovery test kills a separate replay process after the investigator saves its receipt, starts a new harness, checks the reused ID, and confirms only one investigator completion. Tests also exercise malformed input, window boundaries, sample counts, ties, subthreshold changes, independent rejection of a wrong median, changed inputs and thresholds, bad checkpoints and artifacts, and the published JSON contract.
 
 The synthetic CLI run at split 120 reported `checkoutservice_cpu`: median 10 → 17.125 (**+7.125**), ahead of `frontend_cpu` (+2), with 60 measurements per service per side. This was a short local replay, not a six-hour unattended run or a live evaluation on RCAEval.
 

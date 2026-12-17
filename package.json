@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "engines": {"node": ">=22.18.0"},
-  "scripts": {"replay": "node replay.js", "triage": "node triage.js", "test": "node --test"},
+  "scripts": {"replay": "node replay.js", "triage": "node triage.js", "overnight": "node overnight.js", "dry-recovery": "node fixtures/queue-recovery.js", "test": "node --test"},
   "dependencies": {"@future-agi/omega-sdk": "1.4.0", "@future-agi/omega-core": "1.4.0"}
 }

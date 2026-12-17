@@ -38,6 +38,11 @@ out/
 jobs/
 .nightshift-owner
 .nightshift-state/
+.overnight-owner
+queue-events.jsonl
+progress.json
+morning.md
+replays/
 current.json
 events.jsonl
 result.json

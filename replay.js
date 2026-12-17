@@ -27,8 +27,8 @@ function valid(entry,file) {
 export function replay(options,afterInvestigation = ()=>{},onVerified = ()=>{}) {
   return withAttempt(resolve(options.out),ctx=>execute(options,afterInvestigation,onVerified,ctx));
 }
-async function execute(options,afterInvestigation,onVerified,{event,identify}) {
-  const input = resolve(options.input), out = resolve(options.out);
+export function replayIdentity(options) {
+  const input = resolve(options.input);
   const split = number(String(options.split)), threshold = number(String(options['min-delta'] ?? 5));
   if (!Number.isSafeInteger(split) || threshold === null || threshold < 0) throw Error('invalid split or threshold');
   if (!input.endsWith('.csv')) throw Error('select a sanitized .csv file');
@@ -36,7 +36,12 @@ async function execute(options,afterInvestigation,onVerified,{event,identify}) {
   const commit = execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   const fingerprint=sourceFingerprint();
   const config = {inputHash,split,threshold,policy,commit,fingerprint};
-  const job = hash(JSON.stringify(config));
+  return {input,config,job:hash(JSON.stringify(config))};
+}
+async function execute(options,afterInvestigation,onVerified,{event,identify}) {
+  const out=resolve(options.out);
+  const {input,config,job}=replayIdentity(options);
+  const {split,threshold,inputHash,commit,fingerprint}=config;
   identify(job);
   const dir = join(out,'jobs',job);
   mkdirSync(dir,{recursive:true,mode:0o700});

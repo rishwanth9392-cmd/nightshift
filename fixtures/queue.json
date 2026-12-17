@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "jobs": [
+    {"input":"synthetic.csv","split":120},
+    {"input":"synthetic.csv","split":120,"minDelta":8}
+  ]
+}
