@@ -32,6 +32,13 @@ datasets/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+*.csv
+!fixtures/synthetic.csv
+out/
+jobs/
+events.jsonl
+result.json
+report.md
 node_modules/
 coverage/
 dist/
