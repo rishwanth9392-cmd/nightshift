@@ -1,18 +1,20 @@
 // Local recovery drill only: SIGKILL a real worker host; never run the six-hour schedule here.
 import assert from 'node:assert/strict';
-import {fork,spawnSync} from 'node:child_process';
+import {fork} from 'node:child_process';
 import {once} from 'node:events';
 import {existsSync,readFileSync} from 'node:fs';
-import {join,resolve} from 'node:path';
+import {join} from 'node:path';
+import {outputDirectory} from '../cli-paths.js';
 import {fileURLToPath} from 'node:url';
 import {overnight} from '../overnight.js';
-const self=fileURLToPath(import.meta.url), cli=fileURLToPath(new URL('../overnight.js',import.meta.url));
+const self=fileURLToPath(import.meta.url);
 const queue=fileURLToPath(new URL('queue.json',import.meta.url));
 const read=p=>JSON.parse(readFileSync(p));
 const events=p=>readFileSync(p,'utf8').trim().split('\n').map(line=>JSON.parse(line));
 export async function recovery(out){
   if(existsSync(join(out,'progress.json'))) throw Error('recovery drill needs a fresh output');
-  const child=fork(self,['--child',out]);
+  const child=fork(self,['--child']);
+  child.send({out});
   const exited=once(child,'exit');
   let timeout;
   try {
@@ -20,8 +22,8 @@ export async function recovery(out){
     const before=read(join(out,'progress.json'));
     assert.deepEqual(before.items.map(x=>x.status),['completed','running']);
     child.kill('SIGKILL'); assert.equal((await exited)[1],'SIGKILL');
-    const run=spawnSync(process.execPath,[cli,'--dry-run','--queue',queue,'--out',out],{encoding:'utf8',timeout:30000});
-    assert.equal(run.status,0,run.stderr);
+    const run=await overnight({queue,out,mode:'dry-run'});
+    assert.equal(run.status,'finished');
     const after=read(join(out,'progress.json'));
     assert.equal(after.status,'finished'); assert.deepEqual(after.items[0],before.items[0]);
     const journal=events(join(out,'queue-events.jsonl'));
@@ -36,8 +38,10 @@ export async function recovery(out){
 }
 if(import.meta.main){
   if(process.argv[2]==='--child'){
-    await overnight({queue,out:resolve(process.argv[3]),mode:'dry-run'},async(id,receipt)=>{
+    if(!process.connected) throw Error('recovery worker requires parent IPC');
+    const [{out}]=await once(process,'message');
+    await overnight({queue,out,mode:'dry-run'},async(id,receipt)=>{
       if(id==='case-2'){process.send(receipt); await new Promise(()=>setInterval(()=>{},60000));}
     });
-  } else console.log(JSON.stringify(await recovery(resolve(process.argv[2]))));
+  } else console.log(JSON.stringify(await recovery(outputDirectory(process.argv[2]))));
 }

@@ -1,5 +1,6 @@
 import {agent,createOmega,createOllamaChatProvider,defineTeam,tool} from '@future-agi/omega-core';
 import {isDeepStrictEqual,parseArgs} from 'node:util';
+import {outputDirectory} from './cli-paths.js';
 import {replay} from './replay.js';
 
 // No ambient provider selection, auth, redirects, remote hostname or default model.
@@ -67,7 +68,8 @@ export async function triage(options,model) {
 if(import.meta.main){
   try {
     const {values}=parseArgs({options:Object.fromEntries(['input','split','out','min-delta','local-model'].map(k=>[k,{type:'string'}]))});
-    const r=await triage(values,localModel(values['local-model']));
+    const model=localModel(values['local-model']);
+    const r=await triage({...values,out:outputDirectory(values.out)},model);
     const {status,service,delta,reason,commit,fingerprint,job,receiptIds}=r.finding;
     console.log(['# Morning triage',`${status}: ${service ? `${service} +${delta} CPU units` : reason}.`,r.nextCheck,
       `Evidence: job ${job}; receipts ${receiptIds.investigator}, ${receiptIds.verifier}.`,

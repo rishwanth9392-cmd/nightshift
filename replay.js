@@ -1,6 +1,7 @@
 import {defineHarness} from '@future-agi/omega-sdk';
 import {createHash,randomUUID} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,renameSync,rmSync} from 'node:fs';
+import {outputDirectory} from './cli-paths.js';
 import {atomic,withAttempt} from './output.js';
 import {join,resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -33,7 +34,7 @@ export function replayIdentity(options) {
   if (!Number.isSafeInteger(split) || threshold === null || threshold < 0) throw Error('invalid split or threshold');
   if (!input.endsWith('.csv')) throw Error('select a sanitized .csv file');
   const inputHash = digest(input);
-  const commit = execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+  const commit = execFileSync('/usr/bin/git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   const fingerprint=sourceFingerprint();
   const config = {inputHash,split,threshold,policy,commit,fingerprint};
   return {input,config,job:hash(JSON.stringify(config))};
@@ -96,11 +97,11 @@ if (import.meta.main) {
       const {tokens}=parseArgs({options,strict:false,allowPositionals:true,tokens:true});
       const targets=tokens.filter(t=>t.kind==='option' && t.name==='out');
       if(targets.length===1 && targets[0].value && !targets[0].value.startsWith('-')) {
-        await withAttempt(resolve(targets[0].value),()=>{throw Error('invalid replay arguments');});
+        await withAttempt(outputDirectory(targets[0].value),()=>{throw Error('invalid replay arguments');});
       }
       throw Error('invalid replay arguments');
     }
-    console.log(JSON.stringify(await replay(values)));
+    console.log(JSON.stringify(await replay({...values,out:outputDirectory(values.out)})));
   } catch(e){
     const safe=['invalid replay arguments','invalid split or threshold','output busy','foreign output; select a fresh path','foreign ownership marker'];
     console.error(safe.includes(e.message)?e.message:'Replay failed; inspect the private output directory.'); process.exitCode=1;

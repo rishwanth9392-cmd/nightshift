@@ -15,7 +15,7 @@ test('changing analysis bytes changes the fingerprint without a commit',t=>{
 });
 test('owned CLI syntax failure and worker failure do not expose previous success',async t=>{
   const a=setup(t); await replay(a);
-  const cli=spawnSync(process.execPath,['replay.js','--out',a.out,'--unknown'],{encoding:'utf8'});
+  const cli=spawnSync(process.execPath,['replay.js','--out',a.out,'--unknown'],{encoding:'utf8',env:{...process.env,NIGHTSHIFT_OUTPUT_ROOT:tmpdir()}});
   assert.equal(cli.status,1); assert.equal(json(join(a.out,'current.json')).status,'failed');
   await replay(a); const bad=join(a.out,'bad.csv'); writeFileSync(bad,'time,x_cpu\n1,1\n1,2');
   await assert.rejects(replay({...a,input:bad})); assert.equal(json(join(a.out,'current.json')).status,'failed');

@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomUUID,createHash} from 'node:crypto';
 import {appendFileSync,linkSync,lstatSync,mkdirSync,readFileSync,renameSync,rmSync,unlinkSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 const names=['report.md','result.json'];
 const signature='nightshift-replay-output/2\n';
 const stat=p=>lstatSync(p,{throwIfNoEntry:false});
@@ -22,6 +23,7 @@ function ownership(out) {
   if(!stat(owner)?.isFile() || readFileSync(owner,'utf8')!==signature) throw Error('foreign ownership marker');
   const state=join(out,'.nightshift-state');
   mkdirSync(state,{recursive:true,mode:0o700});
+  if(!stat(state).isDirectory()) throw Error('foreign state directory');
   return state;
 }
 function projections(out,state,marker) {
@@ -35,8 +37,16 @@ function projections(out,state,marker) {
   }
   return paths;
 }
+export function writerDatabase(directory) {
+  const file=join(directory,'writer.sqlite');
+  for(const suffix of ['', '-journal', '-wal', '-shm']) {
+    const entry=stat(file+suffix);
+    if(entry && (!entry.isFile() || entry.nlink!==1)) throw Error('foreign writer lock');
+  }
+  return new DatabaseSync(pathToFileURL(file));
+}
 export async function withAttempt(out,work) {
-  const state=ownership(out), db=new DatabaseSync(join(state,'writer.sqlite'));
+  const state=ownership(out), db=writerDatabase(state);
   try {
     try {db.exec('BEGIN EXCLUSIVE');} catch(e){if(e.errcode===5) throw Error('output busy'); throw e;}
     const current=join(out,'current.json'), previous=stat(current)?JSON.parse(readFileSync(current)):null;

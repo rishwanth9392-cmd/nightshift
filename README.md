@@ -53,6 +53,12 @@ Rerun the same command with the same output directory. Under `jobs/<job-id>/`, t
 
 `events.jsonl` records timestamps, job IDs, starts, completions, failures and reuse without raw samples or personal paths. Inspect it alongside the handoff and receipts to distinguish a new check from a cache hit. Omega's own `.omega/` state is private and may contain local paths. Do not publish the output tree, raw metrics or private logs. See [the evidence checklist](AGENTS.md) before sharing any reviewed log.
 
+## Authorizing private CLI paths
+
+CLI output must be a descendant of this checkout’s `runs/` directory by default. For external evidence, set `NIGHTSHIFT_OUTPUT_ROOT` to an existing absolute private parent directory owned by the operator, not the filesystem root or a shared temp directory. Pass a fresh child of that parent to `--out` (or to `dry-recovery`). Use the same root and destination on resume. Keep the parent private and do not let other processes modify its contents. The CLI resolves existing ancestors before checking containment, including for a new directory.
+
+The overnight CLI accepts `fixtures/queue.json`, `state/authorized-queue.json`, or the exact absolute regular file selected by the operator in `NIGHTSHIFT_QUEUE_MANIFEST`. Set that variable for an external manifest and pass the same path to `--queue`. These two settings are operator policy; do not give an agent permission to set them. Replay uses the system Git at `/usr/bin/git` for repository identity.
+
 ## Overnight queue and morning report
 
 Each manifest is an explicit authorization list, not a directory scan. Copy the **format** of `fixtures/queue.json` into the ignored `state/authorized-queue.json` and select only sanitized local CSVs you have permission to analyze. `split` is an integer Unix timestamp; `minDelta` is optional. Input paths resolve relative to the manifest (absolute local paths also work). Never publish the private manifest. The checked-in fixture exercises one alert and one abstention on synthetic data; it is not a real-incident benchmark.

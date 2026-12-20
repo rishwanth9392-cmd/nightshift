@@ -1,5 +1,5 @@
 import {defineHarness} from '@future-agi/omega-sdk';
-import {DatabaseSync} from 'node:sqlite';
+import {authorizedManifest,outputDirectory} from './cli-paths.js';
 import {randomUUID} from 'node:crypto';
 import {appendFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
@@ -8,7 +8,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {parseArgs} from 'node:util';
 import {replay,replayIdentity} from './replay.js';
 import {localModel,triage} from './triage.js';
-import {atomic} from './output.js';
+import {atomic,writerDatabase} from './output.js';
 import {hash,hashes,intact,json,location} from './queue-evidence.js';
 const modulePath=name=>fileURLToPath(new URL(name,import.meta.url));
 const sixHours=21600000, auditInterval=300000;
@@ -34,7 +34,7 @@ function lock(root,key){
     writeFileSync(marker,key,{flag:'wx',mode:0o600});
   }
   if(!lstatSync(marker).isFile() || readFileSync(marker,'utf8')!==key) throw Error('output belongs to a different queue or mode');
-  const db=new DatabaseSync(join(root,'writer.sqlite'));
+  const db=writerDatabase(root);
   try {db.exec('BEGIN EXCLUSIVE'); return db;} catch {db.close(); throw Error('queue busy');}
 }
 function render(state){
@@ -82,7 +82,7 @@ export async function overnight({queue,out,mode,modelName},afterInvestigation){
     save();
     harness=await defineHarness({name:'overnight-auditor',rootDir:join(root,'.omega')}).start();
     async function audit(){
-      const {receipt}=await harness.runGovernedCommand({command:process.execPath,args:[modulePath('queue-evidence.js'),root],label:'verify-queue-artifacts'});
+      const {receipt}=await harness.runGovernedCommand({command:process.execPath,args:[modulePath('queue-evidence.js')],files:{'audit-context.json':JSON.stringify({root})},label:'verify-queue-artifacts'});
       event('evidence-audit',{status:receipt.status,receiptId:receipt.id});
       if(receipt.status!=='passed') throw Error('queue evidence audit failed');
     }
@@ -114,7 +114,7 @@ if(import.meta.main){
   try {
     const {values:v}=parseArgs({options:{queue:{type:'string'},out:{type:'string'},'local-model':{type:'string'},'six-hours':{type:'boolean'},'dry-run':{type:'boolean'}}});
     if(Boolean(v['dry-run'])===Boolean(v['six-hours'])) throw Error('select exactly one duration mode');
-    const s=await overnight({queue:v.queue,out:v.out,modelName:v['local-model'],mode:v['dry-run']?'dry-run':'six-hours'});
+    const s=await overnight({queue:authorizedManifest(v.queue),out:outputDirectory(v.out),modelName:v['local-model'],mode:v['dry-run']?'dry-run':'six-hours'});
     console.log(`${s.mode}: ${s.status}; see morning.md and queue-events.jsonl`); if(s.status!=='finished') process.exitCode=1;
   } catch(e){const safe=['queue busy','invalid queue','select a fresh queue output','output belongs to a different queue or mode','select exactly one duration mode'];console.error(safe.includes(e.message)?e.message:'Queue failed; inspect the private run directory.');process.exitCode=1;}
 }

@@ -17,7 +17,7 @@ export function intact(root,item){
 // Omega-governed read-only audit. No filenames or raw evidence on stdout/stderr.
 if(import.meta.main){
   try {
-    const root=process.argv[2];
+    const {root}=json('audit-context.json');
     if(!json(join(root,'progress.json')).items.filter(x=>x.status==='completed').every(x=>intact(root,x))) process.exitCode=1;
   } catch {process.exitCode=1;}
 }
