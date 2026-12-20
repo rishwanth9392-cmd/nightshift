@@ -1,5 +1,8 @@
 import {replay} from '../replay.js';
-await replay(JSON.parse(process.argv[2]),async id=>{
+import {once} from 'node:events';
+if(!process.connected) throw Error('fixture requires parent IPC');
+const [options]=await once(process,'message');
+await replay(options,async id=>{
   process.send(id);
   await new Promise(()=>setInterval(()=>{},60000));
 });

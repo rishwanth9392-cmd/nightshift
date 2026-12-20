@@ -42,7 +42,8 @@ function setup(t) {
 }
 test('kill after first durable receipt, restart and reuse it; identical rerun reuses both', {timeout:60000},async t=>{
   const args = setup(t);
-  const child = fork(resolve('fixtures/pause.js'),[JSON.stringify(args)]);
+  const child = fork(resolve('fixtures/pause.js'));
+  child.send(args);
   t.after(()=>child.kill('SIGKILL'));
   const exited = once(child,'exit');
   const id = await Promise.race([once(child,'message').then(([id])=>id),exited.then(()=>{throw Error('child exited before checkpoint');})]);

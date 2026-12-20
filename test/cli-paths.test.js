@@ -18,6 +18,8 @@ test('output authorization resolves existing ancestors before allowing a new des
   process.env.NIGHTSHIFT_OUTPUT_ROOT=base;
   t.after(()=>{if(old===undefined) delete process.env.NIGHTSHIFT_OUTPUT_ROOT; else process.env.NIGHTSHIFT_OUTPUT_ROOT=old;});
   assert.equal(outputDirectory(join(base,'new','run')),join(realpathSync(base),'new','run'));
+  symlinkSync('missing',join(base,'dangling'));
+  assert.throws(()=>outputDirectory(join(base,'dangling','new')),/outside authorized/);
   symlinkSync(sibling,join(base,'alias'));
   for(const path of [base,join(sibling,'run'),join(base,'alias','new')]) assert.throws(()=>outputDirectory(path),/outside authorized/);
 });
