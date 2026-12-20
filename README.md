@@ -2,6 +2,12 @@
 
 Night Shift gives an on-call developer a morning report about overnight CPU changes in one local incident replay. It names the strongest observed service symptom, shows the competing evidence, and abstains when a single symptom is not supported. It does not infer the fault type or propose a code patch.
 
+## Six-hour Omega session · 20 December 2026
+
+[Execution log](runs/2026-12-20/NightShift-queue-events.jsonl) · [HTML report](runs/2026-12-20/NightShift-six-hours.html) · [Verification summary](runs/2026-12-20/run-review.json) · [Review notes](runs/README.md)
+
+The deterministic replay completed 15 jobs with 9 alerts, 6 abstentions and zero failures. Download the HTML file and open it locally to inspect the findings. Codex assisted with evidence verification and publication.
+
 ## Run the synthetic replay
 
 From this Git checkout with Node >=22.18 and npm:
@@ -14,7 +20,7 @@ cat runs/synthetic-v2/report.md
 cat runs/synthetic-v2/result.json
 ```
 
-Only installation needs the package registry. No environment variables, credentials, hosted model, or paid API are needed. For RCAEval, select **only** a sanitized `simple_metrics.csv` outside Git and replace `120` with the split in Unix seconds. Keep labels, injection metadata, original datasets and evaluation answers outside the project. Never point the workers at a dataset directory. Use a dedicated private output directory and one writer at a time.
+Only installation needs the package registry. No environment variables, credentials, hosted model, or paid API are needed. For a separate RCAEval replay, download an RE2 archive from the [original Zenodo release](https://zenodo.org/records/14590730) ([RCAEval project](https://github.com/phamquiluan/RCAEval)), verify its checksum against the release, and extract it outside the repository. Then select **only** a sanitized `simple_metrics.csv` outside Git and replace `120` with the split in Unix seconds. Keep labels, injection metadata, original datasets and evaluation answers outside the project. Never point the workers at a dataset directory. Use a dedicated private output directory and one writer at a time.
 
 ## What runs under Omega
 
@@ -86,7 +92,7 @@ To recover, rerun the **same command and output directory**. The writer lock rel
 
 ## Checks actually run
 
-On Node 26.10.0, `npm test` passed all 22 tests, including queue timing, failure isolation, private-path redaction, evidence invalidation, writer exclusion and forced-stop recovery. After the suite, `npm run dry-recovery -- runs/overnight-dry-recovery` killed a real process mid-job: `case-1` was skipped after restart, and `case-2` reused its first investigator receipt and abstained. No qualifying six-hour run was started. The local Ollama CLI, default model store and macOS app were not found, and the loopback model API refused the connection: no live handoff or download took place. Before the coordinator change, the six initial output-safety regressions all failed on the first milestone. The final suite covers foreign files and dangling symlinks, writer contention, failed attempts after success, source fingerprints and archival. Three offline agent tests exercise the real Omega team runtime with a scripted test fixture, including altered claims, wrong receipts, abstention and recovery. They are **not** live model runs. The recovery test kills a separate replay process after the investigator saves its receipt, starts a new harness, checks the reused ID, and confirms only one investigator completion. Tests also exercise malformed input, window boundaries, sample counts, ties, subthreshold changes, independent rejection of a wrong median, changed inputs and thresholds, bad checkpoints and artifacts, and the published JSON contract.
+On Node 26.10.0, `npm test` passed all 22 tests, including queue timing, failure isolation, private-path redaction, evidence invalidation, writer exclusion and forced-stop recovery. After the suite, `npm run dry-recovery -- runs/overnight-dry-recovery` killed a real process mid-job: `case-1` was skipped after restart, and `case-2` reused its first investigator receipt and abstained. The local Ollama CLI, default model store and macOS app were not found, and the loopback model API refused the connection: no live handoff or download took place. Before the coordinator change, the six initial output-safety regressions all failed on the first milestone. The final suite covers foreign files and dangling symlinks, writer contention, failed attempts after success, source fingerprints and archival. Three offline agent tests exercise the real Omega team runtime with a scripted test fixture, including altered claims, wrong receipts, abstention and recovery. They are **not** live model runs. The recovery test kills a separate replay process after the investigator saves its receipt, starts a new harness, checks the reused ID, and confirms only one investigator completion. Tests also exercise malformed input, window boundaries, sample counts, ties, subthreshold changes, independent rejection of a wrong median, changed inputs and thresholds, bad checkpoints and artifacts, and the published JSON contract.
 
 The synthetic CLI run at split 120 reported `checkoutservice_cpu`: median 10 → 17.125 (**+7.125**), ahead of `frontend_cpu` (+2), with 60 measurements per service per side. This was a short local replay, not a six-hour unattended run or a live evaluation on RCAEval.
 
