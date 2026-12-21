@@ -15,9 +15,11 @@ const git=(args,cwd=root)=>execFileSync('/usr/bin/git',args,{cwd,encoding:'utf8'
 const requireThat=value=>{if(!value)throw Error('Review evidence rejected');};
 const shaPattern=/^[a-f0-9]{40}$/;
 // The repository and API host are operator policy, never taken from check text.
-export async function capture(sha,token,request=fetch){
-  requireThat(shaPattern.test(sha) && token);
-  const response=await request(`https://api.github.com/repos/${repository}/commits/${sha}/check-runs?filter=all&per_page=100`,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'}});
+export async function capture(sha,token,request=fetch,{publicRead=false}={}){
+  requireThat(shaPattern.test(sha) && (publicRead || token));
+  const headers={Accept:'application/vnd.github+json'};
+  if(!publicRead)headers.Authorization=`Bearer ${token}`;
+  const response=await request(`https://api.github.com/repos/${repository}/commits/${sha}/check-runs?filter=all&per_page=100`,{redirect:'error',signal:AbortSignal.timeout(15000),headers});
   requireThat(response.ok && !response.headers.get('link')?.includes('rel="next"'));
   let size=0;const chunks=[];
   for await(const part of response.body){size+=part.length;requireThat(size<=4194304);chunks.push(part);}
@@ -56,9 +58,19 @@ export function proposalScope(base,proposed,cwd=root){
   requireThat(git(['ls-tree',proposed,'DEMO-GUIDE.md'],cwd).startsWith('100644 blob '));
   return git(['diff','--no-ext-diff','--no-textconv',base,proposed,'--','DEMO-GUIDE.md'],cwd);
 }
+export function qualityDisposition(decision,source){
+  if(source==='offline')return 'REQUEST_MORE_EVIDENCE';
+  if(decision==='pass')return 'NO_ACTION';
+  if(decision==='analysis-failed' && source==='authenticated')return 'PREPARE_HANDOFF';
+  return 'REQUEST_MORE_EVIDENCE';
+}
 export async function review(v){
-  requireThat(v.review && Boolean(v.live)!==Boolean(v.snapshot));
-  const identity=replayIdentity(v),sha=identity.config.commit,job=identity.job;
+  const publicRead=v['public-read']===true;
+  requireThat(v.review && [v.live,publicRead,v.snapshot].filter(Boolean).length===1 && (!v['quality-revision'] || publicRead) && (!v.proposal || v.live));
+  const identity=replayIdentity(v),head=identity.config.commit,job=identity.job;
+  const sha=v['quality-revision']??head;
+  if(publicRead){requireThat(shaPattern.test(sha));git(['merge-base','--is-ancestor',sha,head]);}
+  const source=publicRead?'public':v.live?'authenticated':'offline';
   const dir=outputDirectory(v.out),marker=join(dir,'.engineering-owner');
   if(!existsSync(dir)){mkdirSync(dir,{mode:0o700});writeFileSync(marker,job,{flag:'wx',mode:0o600});}
   requireThat(realpathSync(dir)===realpathSync(resolve(dir,'..'))+'/'+dir.split('/').at(-1) && readFileSync(marker,'utf8')===job);
@@ -69,7 +81,7 @@ export async function review(v){
     const transitions=[];
     function step(state,reason,evidence,receipt=null){
       transitions.push({time:new Date().toISOString(),job,state,reason,evidence,receipt});
-      atomic(join(run,'workflow.json'),JSON.stringify({attempt,repository,sha,transitions}));
+      atomic(join(run,'workflow.json'),JSON.stringify({attempt,repository,sha,head,source,transitions}));
     }
     try{
       step('INVESTIGATE','Start or revalidate saved replay',job);
@@ -79,15 +91,20 @@ export async function review(v){
       step('CHECK_QUALITY','Review code independently of CPU evidence',sha,fact.receiptIds.verifier);
       async function gate(revision,label){
         let snapshot=v.snapshot;
-        if(v.live){snapshot=join(run,label+'.json');const data=await capture(revision,process.env.GH_TOKEN);writeFileSync(snapshot,JSON.stringify(data),{flag:'wx',mode:0o600});
-          if(['pass','analysis-failed'].includes(decide(data,revision))){const runInfo=data.check_runs.find(r=>r.name==='SonarCloud Code Analysis');const metadata=await annotationSummary(runInfo,process.env.GH_TOKEN);atomic(join(run,label+'-annotations.json'),JSON.stringify({revision,checkId:runInfo.id,...metadata}));}
+        if(v.live||publicRead){snapshot=join(run,label+'.json');const data=await capture(revision,process.env.GH_TOKEN,fetch,{publicRead});writeFileSync(snapshot,JSON.stringify(data),{flag:'wx',mode:0o600});
+          if(!publicRead && ['pass','analysis-failed'].includes(decide(data,revision))){const runInfo=data.check_runs.find(r=>r.name==='SonarCloud Code Analysis');const metadata=await annotationSummary(runInfo,process.env.GH_TOKEN);atomic(join(run,label+'-annotations.json'),JSON.stringify({revision,checkId:runInfo.id,...metadata}));}
         }
         return quality({sha:revision,snapshot,out:join(run,label)});
       }
-      if(v.live)requireThat(git(['rev-parse','HEAD'])===sha && git(['status','--porcelain'])==='' && [`https://github.com/${repository}`,`https://github.com/${repository}.git`,`git@github.com:${repository}.git`].includes(git(['remote','get-url','origin'])));
+      if(v.live||publicRead)requireThat(git(['rev-parse','HEAD'])===head && git(['status','--porcelain'])==='' && [`https://github.com/${repository}`,`https://github.com/${repository}.git`,`git@github.com:${repository}.git`].includes(git(['remote','get-url','origin'])));
       const base=await gate(sha,'base');
-      const task=handoff(base.decision,v.live,sha);
-      if(!task){const state=!v.live || base.decision!=='pass'?'REQUEST_MORE_EVIDENCE':'AWAIT_REVIEW';step(state,v.live?base.decision:'Offline evidence is not release authorization',sha,base.receiptId);return state;}
+      const disposition=qualityDisposition(base.decision,source);
+      step('QUALITY_RESULT',base.decision,sha,base.receiptId);
+      if(disposition!=='PREPARE_HANDOFF'){
+        step(disposition,disposition==='NO_ACTION'?'Passing check; no engineering task justified':source==='offline'?'Offline evidence is not release authorization':'No actionable verified finding',sha,base.receiptId);
+        return disposition;
+      }
+      const task=handoff(base.decision,true,sha);
       step('PREPARE_HANDOFF','Verified check failure; no code cause inferred',sha,base.receiptId);
       atomic(join(run,'handoff.json'),JSON.stringify(task));step('AWAIT_REVIEW','Human-controlled Tirion worktree required','handoff.json');
       if(!v.proposal)return 'AWAIT_REVIEW';
@@ -95,11 +112,13 @@ export async function review(v){
       const diff=proposalScope(sha,v.proposal);requireThat(git(['status','--porcelain','--untracked-files=normal'])==='');
       atomic(join(run,'proposal.diff'),diff);
       // Only a regular documentation file can differ, so test the identical trusted code at base.
-      execFileSync(process.execPath,['--test'],{cwd:root,timeout:90000,stdio:'ignore'});
+      try{execFileSync(process.execPath,['--test'],{cwd:root,timeout:90000,stdio:'ignore'});}
+      catch{step('REJECTED','Tests failed or timed out',v.proposal);return 'REJECTED';}
+      step('TESTS_PASSED','Trusted base code suite passed; proposal changes documentation only',v.proposal);
       const result=await gate(v.proposal,'proposal');
       const state=result.decision==='pass'?'READY_FOR_REVIEW':'REQUEST_MORE_EVIDENCE';
       step(state,'Documentation-only proposal: '+result.decision,v.proposal,result.receiptId);return state;
     }catch{step('BLOCKED','Input, authentication, verification or validation unavailable; inspect privately',sha);return 'BLOCKED';}
   }finally{db.close();}
 }
-if(import.meta.main){try{const {values}=parseArgs({options:Object.fromEntries(['review','live','snapshot','proposal','input','split','out'].map(k=>[k,{type:['review','live'].includes(k)?'boolean':'string'}]))});const state=await review(values);console.log(state);if(['BLOCKED','REQUEST_MORE_EVIDENCE'].includes(state))process.exitCode=1;}catch{console.error('Engineering review unavailable.');process.exitCode=1;}}
+if(import.meta.main){try{const {values}=parseArgs({options:Object.fromEntries(['review','live','public-read','quality-revision','snapshot','proposal','input','split','out'].map(k=>[k,{type:['review','live','public-read'].includes(k)?'boolean':'string'}]))});const state=await review(values);console.log(state);if(['BLOCKED','REJECTED','REQUEST_MORE_EVIDENCE'].includes(state))process.exitCode=1;}catch{console.error('Engineering review unavailable.');process.exitCode=1;}}

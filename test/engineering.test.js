@@ -4,9 +4,20 @@ import {mkdtempSync,writeFileSync,readdirSync,readFileSync,rmSync} from 'node:fs
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {capture,annotationSummary,handoff,proposalScope,review} from '../engineering.js';
+import {capture,annotationSummary,handoff,proposalScope,review,qualityDisposition} from '../engineering.js';
 import {boundedTask} from '../operator-handoff.js';
 const sha='a'.repeat(40);
+test('public quality lookup sends no auth and a passing gate creates no work',async()=>{
+ const cached=await capture(sha,'must-not-be-sent',async(url,opts)=>{
+   assert.match(url,new RegExp(sha));assert.equal(opts.headers.Authorization,undefined);return Response.json({total_count:0,check_runs:[]});
+ },{publicRead:true});
+ assert.equal(cached.total_count,0);
+ assert.equal(qualityDisposition('pass','public'),'NO_ACTION');
+ assert.equal(qualityDisposition('pass','authenticated'),'NO_ACTION');
+ assert.equal(qualityDisposition('pass','offline'),'REQUEST_MORE_EVIDENCE');
+ assert.equal(qualityDisposition('analysis-failed','public'),'REQUEST_MORE_EVIDENCE');
+ assert.equal(qualityDisposition('analysis-failed','authenticated'),'PREPARE_HANDOFF');
+});
 test('only bounded annotation counts and levels leave the retrieval adapter',async()=>{
  const run={id:1,output:{annotations_count:1}};
  const meta=await annotationSummary(run,'test',async()=>Response.json([{annotation_level:'warning',path:'/private/sentinel',message:'untrusted'}]));
