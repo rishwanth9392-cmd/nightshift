@@ -1,0 +1,29 @@
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {intact,json,location} from './queue-evidence.js';
+const escape=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const num=x=>Number.isFinite(x)?Number(x.toFixed(3)):'—';
+const safe=(x,pattern)=>typeof x==='string'&&pattern.test(x)?escape(x):'—';
+const stamp=x=>safe(x,/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+const receipt=x=>safe(x,/^[A-Za-z0-9_-]{1,128}$/);
+const states=['INVESTIGATE','VERIFY','ABSTAIN','CHECK_QUALITY','REQUEST_MORE_EVIDENCE','PREPARE_HANDOFF','AWAIT_REVIEW','VALIDATE_PROPOSAL','READY_FOR_REVIEW','BLOCKED'];
+const actions=['session-start','session-end','session-failed','evidence-audit','skipped','job-start','completed','failed'];
+export function dashboard(dir,workflow){
+  const state=json(join(dir,'progress.json')),events=readFileSync(join(dir,'queue-events.jsonl'),'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line));
+  const cards=[],counts={total:state.items.length,completed:0,alerts:0,abstentions:0,failed:0,gaps:0};
+  for(const [i,x] of state.items.entries()){
+    if(x.id!==`case-${i+1}`)throw Error('Invalid case identity');
+    if(x.status==='failed'){counts.failed++;continue;}
+    if(x.status!=='completed'||!intact(dir,x)){counts.gaps++;continue;}
+    const path=join(dir,location(x)),result=json(join(path,'result.json')),e=json(join(path,'handoff.json'));
+    if(!['alert','abstain'].includes(result.status)||result.status!==x.decision||result.service!==x.service)throw Error('Inconsistent result');
+    counts.completed++;counts[result.status==='alert'?'alerts':'abstentions']++;
+    const explanation=['insufficient evidence','tied largest increase','largest qualifying CPU increase'].includes(e.reason)?e.reason:'Evidence not classified';
+    cards.push(`<details><summary>${x.id} · ${result.status==='alert'?safe(result.service,/^[\w.-]{1,100}_cpu$/):'Abstained'}</summary><p>${explanation}. Medians in input units.</p><table><tr><th>Candidate</th><th>Before</th><th>After</th><th>Change</th></tr>${e.stats.map(s=>`<tr><td>${safe(s.service,/^[\w.-]{1,100}_cpu$/)}</td><td>${num(s.before)}</td><td>${num(s.after)}</td><td>${num(s.delta)}</td></tr>`).join('')}</table><p>Investigator receipt: <code>${receipt(result.receiptIds.investigator)}</code><br>Verifier receipt: <code>${receipt(result.receiptIds.verifier)}</code></p></details>`);
+  }
+  const w=workflow?json(workflow):null;
+  if(w && (!state.items.some(x=>x.status==='completed' && intact(dir,x) && w.transitions?.every(t=>t.job===x.job))||!w.transitions.length||!w.transitions.every(t=>states.includes(t.state))))throw Error('Unrelated workflow');
+  const timeline=events.filter(e=>actions.includes(e.action)).map(e=>`<li>${stamp(e.time)} · ${e.action} ${safe(e.id,/^case-\d+$/)} ${e.action==='evidence-audit'?receipt(e.receiptId):''}</li>`).join('');
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><title>NightShift | Morning report</title><style>*{box-sizing:border-box}body{margin:auto;max-width:980px;padding:clamp(16px,4vw,48px);background:#f2f6f7;color:#172c36;font:16px/1.55 system-ui}header,section{padding:1.3rem;margin-bottom:1rem;border-radius:12px;background:white;border:1px solid #d4dfe2}header{background:#183441;color:white}h1,h2,p{margin:.4em 0}small{letter-spacing:.12em}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:.7rem}aside div{background:#254b59;padding:.65em;border-radius:8px}b{display:block;font-size:1.5em}summary{cursor:pointer;font-weight:650;padding:.5rem}table{border-collapse:collapse;width:100%;text-align:left}td,th{border-bottom:1px solid #ddd;padding:.25em}code,td,li{overflow-wrap:anywhere}ul{padding-left:1.3rem}</style><header><small>NIGHTSHIFT / OPERATIONS</small><h1>Morning report</h1><p>Session duration: ${num(state.elapsedSeconds)} s · Last checkpoint: ${stamp(state.updated)}</p><aside>${Object.entries(counts).map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('')}</aside></header><section><h2>Human attention required</h2><p>${counts.failed||counts.gaps?'Resolve failed or incomplete evidence before relying on this queue.':'Completed cases have matching artifact hashes.'} Correlate alerts with latency and traffic. For abstentions check sampling, delay and packet loss; CPU is not a diagnosis.</p></section><section><h2>Investigation details</h2>${cards.join('')||'No verified results.'}</section><section><h2>Quality and engineering review</h2>${w?`Target <code>${safe(w.sha,/^[0-9a-f]{40}$/)}</code><ul>${w.transitions.map(t=>`<li>${stamp(t.time)} · ${t.state} · ${receipt(t.receipt)} ${safe(t.evidence,/^[0-9a-f]{40}$/)}</li>`).join('')}</ul>State is not proof of a passing release gate.`:'No matching quality evidence supplied. No proposal is cleared for publication.'}</section><section><h2>Benchmark · historical, separate from this queue</h2><p>December 21 · 270 RE2 cases on 6589d4d. Threshold method: 178 correct, 1 incorrect, 91 abstentions, 0 failures. Coverage 66.30%; alert precision 99.44%; all-case match 65.93%.</p><p>Largest increase: 197/270. Highest post median: 142/270. All 45 delay cases abstained; the sole loss alert was incorrect. Adaptive held-out results unavailable.</p></section><section><h2>Reliability and activity</h2><p>${counts.completed} case artifact sets checked against recorded hashes. This detects corruption, not hostile rewrites.</p><details><summary>Queue timeline (${events.length} recorded events)</summary><ul>${timeline}</ul></details></section></html>`;
+}
+if(import.meta.main){try{const [dir,workflow,...rest]=process.argv.slice(2);if(rest.length)throw Error();console.log(dashboard(dir,workflow));}catch{console.error('Dashboard evidence unavailable.');process.exitCode=1;}}
