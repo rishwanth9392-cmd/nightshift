@@ -101,3 +101,7 @@ The synthetic CLI run at split 120 reported `checkoutservice_cpu`: median 10 →
 ## License
 
 [MIT](LICENSE)
+
+## Additional evaluation
+
+[Offline quality checks and 270-case benchmark](REVIEW.md)
