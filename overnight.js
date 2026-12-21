@@ -25,6 +25,12 @@ function loadQueue(path){
     return {input:resolve(dirname(path),j.input),split:j.split,'min-delta':j.minDelta??5};
   });
 }
+export function readyJobs(queue){
+  const jobs=loadQueue(resolve(queue)),seen=new Set();
+  for(const options of jobs){const {config}=replayIdentity(options);if(seen.has(config.inputHash))throw Error('repeated recording');seen.add(config.inputHash);}
+  if(jobs.length<2)throw Error('continuous mode needs distinct recordings');
+  return jobs;
+}
 function lock(root,key){
   mkdirSync(root,{recursive:true,mode:0o700});
   if(!lstatSync(root).isDirectory()) throw Error('select a fresh queue output');
@@ -56,8 +62,8 @@ function render(state){
   return lines.join('\n')+'\n';
 }
 export async function overnight({queue,out,mode,modelName},afterInvestigation){
-  if(!['six-hours','dry-run'].includes(mode)) throw Error('select exactly one duration mode');
-  const jobs=loadQueue(resolve(queue)),root=resolve(out);
+  if(!['six-hours','dry-run','continuous'].includes(mode)) throw Error('select exactly one duration mode');
+  const jobs=mode==='continuous'?readyJobs(queue):loadQueue(resolve(queue)),root=resolve(out);
   if(mode==='six-hours' && jobs.length<2) throw Error('six-hour schedule needs multiple jobs');
   const model=modelName?localModel(modelName):null;
   const key=hash(JSON.stringify(['queue/1',jobs,mode,modelName??null,hash(readFileSync(modulePath('triage.js')))]));
@@ -69,7 +75,7 @@ export async function overnight({queue,out,mode,modelName},afterInvestigation){
     state=existsSync(statePath)?json(statePath):{key,failureCount:0,items:jobs.map((_,i)=>({id:`case-${i+1}`,status:'pending'}))};
     if(state.key!==key || state.items.length!==jobs.length) throw Error('invalid queue state');
     const interrupted=state.status==='running';
-    Object.assign(state,{session,mode,execution:model?'local Omega triage':'deterministic Omega replay',started:utc(),status:'running'});
+    Object.assign(state,{session,mode,execution:model?'local Omega triage':'deterministic Omega replay',started:utc(),status:'running',elapsedSeconds:null,processingSeconds:0,waitingSeconds:0});
     event('session-start',{mode,interrupted});
     const pending=[];
     for(const [i,x] of state.items.entries()){
@@ -86,9 +92,12 @@ export async function overnight({queue,out,mode,modelName},afterInvestigation){
       event('evidence-audit',{status:receipt.status,receiptId:receipt.id});
       if(receipt.status!=='passed') throw Error('queue evidence audit failed');
     }
+    let lastAudit=clock;
     for(const [n,i] of pending.entries()){
-      const due=clock+offsetMs(mode,n,pending.length);
-      while(performance.now()<due){await sleep(Math.min(auditInterval,Math.ceil(due-performance.now()))); await audit();}
+      const due=mode==='continuous'?clock:clock+offsetMs(mode,n,pending.length);
+      while(performance.now()<due){const start=performance.now();await sleep(Math.min(auditInterval,Math.ceil(due-start)));state.waitingSeconds+=(performance.now()-start)/1000;await audit();}
+      if(mode==='continuous' && performance.now()-lastAudit>=auditInterval){await audit();lastAudit=performance.now();}
+      const processing=performance.now();
       const x=state.items[i],opts={...jobs[i],out:join(root,'replays',x.id)};
       x.status='running'; save(); event('job-start',{id:x.id});
       let stage=model?'checked triage':'governed replay';
@@ -101,6 +110,7 @@ export async function overnight({queue,out,mode,modelName},afterInvestigation){
         x.job=fact.job; x.hashes=hashes(root,x);
         Object.assign(x,{status:'completed',decision:fact.status,reason:fact.reason,service:fact.service,delta:fact.delta});
       } catch {x.status='failed'; x.failureStage=stage; state.failureCount++;}
+      state.processingSeconds+=(performance.now()-processing)/1000;
       save(); event(x.status,{id:x.id,job:x.job,decision:x.decision,failureStage:x.failureStage});
     }
     await audit();
@@ -112,9 +122,12 @@ export async function overnight({queue,out,mode,modelName},afterInvestigation){
 }
 if(import.meta.main){
   try {
-    const {values:v}=parseArgs({options:{queue:{type:'string'},out:{type:'string'},'local-model':{type:'string'},'six-hours':{type:'boolean'},'dry-run':{type:'boolean'}}});
-    if(Boolean(v['dry-run'])===Boolean(v['six-hours'])) throw Error('select exactly one duration mode');
-    const s=await overnight({queue:authorizedManifest(v.queue),out:outputDirectory(v.out),modelName:v['local-model'],mode:v['dry-run']?'dry-run':'six-hours'});
+    const {values:v}=parseArgs({options:{queue:{type:'string'},out:{type:'string'},'local-model':{type:'string'},'six-hours':{type:'boolean'},'dry-run':{type:'boolean'},continuous:{type:'boolean'},preflight:{type:'boolean'}}});
+    const selected=['dry-run','six-hours','continuous','preflight'].filter(k=>v[k]);
+    if(selected.length!==1) throw Error('select exactly one duration mode');
+    const queue=authorizedManifest(v.queue);
+    if(v.preflight){console.log(`${readyJobs(queue).length} distinct readable inputs; duration not certified`);process.exit(0);}
+    const s=await overnight({queue,out:outputDirectory(v.out),modelName:v['local-model'],mode:selected[0]});
     console.log(`${s.mode}: ${s.status}; see morning.md and queue-events.jsonl`); if(s.status!=='finished') process.exitCode=1;
   } catch(e){const safe=['queue busy','invalid queue','select a fresh queue output','output belongs to a different queue or mode','select exactly one duration mode'];console.error(safe.includes(e.message)?e.message:'Queue failed; inspect the private run directory.');process.exitCode=1;}
 }

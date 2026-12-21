@@ -4,7 +4,7 @@ import {mkdirSync, writeFileSync, readFileSync, existsSync, realpathSync} from '
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
-import {quality} from './quality.js';
+import {quality,decide} from './quality.js';
 import {outputDirectory} from './cli-paths.js';
 import {atomic, writerDatabase} from './output.js';
 import {replay,replayIdentity} from './replay.js';
@@ -24,12 +24,31 @@ export async function capture(sha,token,request=fetch){
   const snapshot=JSON.parse(Buffer.concat(chunks).toString('utf8'));
   for(const run of snapshot.check_runs){
     requireThat(Number.isSafeInteger(run.id) && run.url===`https://api.github.com/repos/${repository}/check-runs/${run.id}`);
+    if(run.name==='SonarCloud Code Analysis' && run.status==='completed'){
+      const end=Date.parse(run.completed_at),start=Date.parse(run.started_at),now=Date.now();
+      requireThat(start<=end && end<=now && now-end<=86400000);
+    }
   }
   return snapshot;
 }
+// Check annotations are optional; never retain paths, rule prose or arbitrary commands in tasks.
+export async function annotationSummary(run,token,request=fetch){
+  if(!token || !Number.isSafeInteger(run?.id) || run.id<=0)return {status:'unavailable'};
+  const count=run.output?.annotations_count;
+  if(!Number.isSafeInteger(count)||count<0||count>100)return {status:'unavailable'};
+  if(!count)return {status:'complete',count:0};
+  try{
+    const response=await request(`https://api.github.com/repos/${repository}/check-runs/${run.id}/annotations?per_page=100`,{redirect:'error',signal:AbortSignal.timeout(10000),headers:{Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'}});
+    requireThat(response.ok && !response.headers.get('link')?.includes('rel="next"'));
+    const chunks=[];let size=0;for await(const bytes of response.body){size+=bytes.length;requireThat(size<=1048576);chunks.push(bytes);}
+    const rows=JSON.parse(Buffer.concat(chunks).toString('utf8'));requireThat(Array.isArray(rows)&&rows.length===count);
+    const levels={notice:0,warning:0,failure:0};for(const row of rows){requireThat(Object.hasOwn(levels,row.annotation_level));levels[row.annotation_level]++;}
+    return {status:'complete',count,levels};
+  }catch{return {status:'unavailable'};}
+}
 export function handoff(decision,live,sha){
   if(!live || decision!=='analysis-failed' || !shaPattern.test(sha))return null;
-  return {status:'PENDING',template:'document-failed-quality-check/v1',repository,revision:sha,allowedFiles:['DEMO-GUIDE.md'],instruction:'Investigate the failed check and propose a runbook clarification, only if supported. Human review required.',executionAttempts:0};
+  return {status:'PENDING',template:'document-failed-quality-check/v1',repository,revision:sha,allowedFiles:['DEMO-GUIDE.md'],instruction:'Investigate the failed check and propose a runbook clarification, only if supported. Human review required.',executionAttempts:0,maxAttempts:1,operatorArgv:['tirion','--deny-tool','*','--no-subagents','--no-memory-auto-save','--max-model-requests','1','--timeout','60','--prompt-permission-mode','fail-on-ask','--prompt',`For NightShift revision ${sha}, a completed SonarCloud check failed. Draft a short DEMO-GUIDE.md runbook paragraph for reviewing this failed check. No specific issue or cause is known. Do not run commands or claim a correction.`]};
 }
 export function proposalScope(base,proposed,cwd=root){
   requireThat(shaPattern.test(base) && shaPattern.test(proposed) && git(['rev-list','--parents','-n','1',proposed],cwd)===`${proposed} ${base}`);
@@ -60,10 +79,12 @@ export async function review(v){
       step('CHECK_QUALITY','Review code independently of CPU evidence',sha,fact.receiptIds.verifier);
       async function gate(revision,label){
         let snapshot=v.snapshot;
-        if(v.live){snapshot=join(run,label+'.json');const data=await capture(revision,process.env.GH_TOKEN);writeFileSync(snapshot,JSON.stringify(data),{flag:'wx',mode:0o600});}
+        if(v.live){snapshot=join(run,label+'.json');const data=await capture(revision,process.env.GH_TOKEN);writeFileSync(snapshot,JSON.stringify(data),{flag:'wx',mode:0o600});
+          if(['pass','analysis-failed'].includes(decide(data,revision))){const runInfo=data.check_runs.find(r=>r.name==='SonarCloud Code Analysis');const metadata=await annotationSummary(runInfo,process.env.GH_TOKEN);atomic(join(run,label+'-annotations.json'),JSON.stringify({revision,checkId:runInfo.id,...metadata}));}
+        }
         return quality({sha:revision,snapshot,out:join(run,label)});
       }
-      if(v.live)requireThat([`https://github.com/${repository}`,`https://github.com/${repository}.git`,`git@github.com:${repository}.git`].includes(git(['remote','get-url','origin'])));
+      if(v.live)requireThat(git(['rev-parse','HEAD'])===sha && git(['status','--porcelain'])==='' && [`https://github.com/${repository}`,`https://github.com/${repository}.git`,`git@github.com:${repository}.git`].includes(git(['remote','get-url','origin'])));
       const base=await gate(sha,'base');
       const task=handoff(base.decision,v.live,sha);
       if(!task){const state=!v.live || base.decision!=='pass'?'REQUEST_MORE_EVIDENCE':'AWAIT_REVIEW';step(state,v.live?base.decision:'Offline evidence is not release authorization',sha,base.receiptId);return state;}

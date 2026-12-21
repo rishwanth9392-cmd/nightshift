@@ -4,13 +4,27 @@ import {mkdtempSync,writeFileSync,readdirSync,readFileSync,rmSync} from 'node:fs
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {capture,handoff,proposalScope,review} from '../engineering.js';
+import {capture,annotationSummary,handoff,proposalScope,review} from '../engineering.js';
+import {boundedTask} from '../operator-handoff.js';
 const sha='a'.repeat(40);
+test('only bounded annotation counts and levels leave the retrieval adapter',async()=>{
+ const run={id:1,output:{annotations_count:1}};
+ const meta=await annotationSummary(run,'test',async()=>Response.json([{annotation_level:'warning',path:'/private/sentinel',message:'untrusted'}]));
+ assert.deepEqual(meta,{status:'complete',count:1,levels:{notice:0,warning:1,failure:0}});
+ assert.deepEqual(await annotationSummary(run,'test',async()=>Response.json([])),{status:'unavailable'});
+});
+test('operator boundary re-derives argv and rejects modified or unbacked tasks',()=>{
+ const task=handoff('analysis-failed',true,sha),workflow={sha,repository:task.repository,transitions:[{state:'PREPARE_HANDOFF',evidence:sha,receipt:'receipt-1'},{state:'AWAIT_REVIEW'}]};
+ assert.deepEqual(boundedTask(task,workflow),task);assert.throws(()=>boundedTask({...task,operatorArgv:['sh']},workflow));assert.throws(()=>boundedTask(task,{...workflow,transitions:[]}));
+});
 test('no arbitrary task, offline dispatch, wrong repo or unsupported proposal',async()=>{
   for(const args of [['analysis-failed',false,sha],['incomplete',true,sha],['analysis-failed',true,';']])assert.equal(handoff(...args),null);
   assert.deepEqual(handoff('analysis-failed',true,sha).allowedFiles,['DEMO-GUIDE.md']);
   assert.throws(()=>proposalScope(sha,'--all'));assert.throws(()=>proposalScope(sha,sha));
   await assert.rejects(capture(sha,'token',async()=>Response.json({check_runs:[{id:1,url:'other'}]})));
+  const task=handoff('analysis-failed',true,sha);assert.ok(task.operatorArgv.includes('--deny-tool'));assert.equal(task.maxAttempts,1);
+  const run={name:'SonarCloud Code Analysis',id:1,url:'https://api.github.com/repos/rishwanth9392-cmd/nightshift/check-runs/1',status:'completed',started_at:'2000-01-01',completed_at:'2000-01-02'};
+  await assert.rejects(capture(sha,'token',async()=>Response.json({check_runs:[run]})));
   await assert.rejects(capture(sha,''));
 });
 test('corrupt snapshot blocks; recovered replay reuses verified receipts and offline gate stays pending',async t=>{

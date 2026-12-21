@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
-import {overnight,offsetMs} from '../overnight.js';
+import {overnight,offsetMs,readyJobs} from '../overnight.js';
 import {recovery} from '../fixtures/queue-recovery.js';
 const fixture=resolve('fixtures/synthetic.csv');
 test('overnight schedule spaces real jobs through six elapsed hours',()=>{
@@ -12,6 +12,12 @@ test('overnight schedule spaces real jobs through six elapsed hours',()=>{
 });
 function setup(t){const dir=mkdtempSync(join(tmpdir(),'nightshift-queue-')); t.after(()=>rmSync(dir,{recursive:true,force:true})); return {dir,queue:join(dir,'private.json'),out:join(dir,'results'),mode:'dry-run'};}
 function manifest(a,inputs){writeFileSync(a.queue,JSON.stringify({version:1,jobs:inputs.map(input=>({split:120,input}))}));}
+test('continuous mode rejects repeated recordings and finishes real work without pacing',async t=>{
+  const a=setup(t);manifest(a,[fixture,fixture]);assert.throws(()=>readyJobs(a.queue),/repeated/);
+  const other=join(a.dir,'next.csv');writeFileSync(other,readFileSync(fixture,'utf8').replaceAll('17.125','19'));
+  manifest(a,[fixture,other]);const state=await overnight({...a,mode:'continuous'});
+  assert.equal(state.waitingSeconds,0);assert.ok(state.processingSeconds>0 && state.processingSeconds<=state.elapsedSeconds);assert.equal(state.status,'finished');
+});
 test('queue SIGKILL/restart skips finished job, reuses interrupted investigator receipt',async t=>{
   const a=setup(t); const proof=await recovery(a.out); assert.deepEqual(proof.decisions,['alert','abstain']);
   const report=readFileSync(join(a.out,'morning.md'),'utf8');

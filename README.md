@@ -102,6 +102,18 @@ The synthetic CLI run at split 120 reported `checkoutservice_cpu`: median 10 →
 
 [MIT](LICENSE)
 
+## Engineering review, optional comparison and operator dashboard
+
+[Demo commands](DEMO-GUIDE.md) · [Overnight preflight](OVERNIGHT-READINESS.md) · [Verification and limits](IMPLEMENTATION-STATUS.md)
+
+`engineering.js --review` coordinates receipt-backed replay and quality verification, independently of the CPU finding. It journals each decision under an attempt ID. A live check uses an operator-provided `GH_TOKEN` for a read-only GitHub API request to this repository, checks the exact SHA, app and result, and rejects completed checks older than 24 hours. This is the SonarQube publisher’s GitHub **check**, not an independent fetch of Sonar issue details or a main-branch release gate. Offline snapshots are still supported; they cannot authorize a dispatch or release. Unavailable evidence blocks progress.
+
+Only a verified failed live check produces the fixed documentation-review task. The optional operator launcher rechecks that failure, requires a separate clean `review/` worktree at the base revision and a terminal confirmation, and requests one tool-free, time-limited draft. It never applies changes. The human can edit and commit **only DEMO-GUIDE.md** in that worktree, then pass its full SHA via `--proposal` from the unchanged base. The coordinator checks parentage, scope, diff and tests, and requires a fresh check on the proposed revision. Nothing pushes, publishes or merges. A private unpublished commit normally has no such result.
+
+`compare.js predict` evaluates four versioned policies on an explicitly selected, label-free manifest. The optional adaptive policy retains verified baseline abstentions and also abstains when the winning shift is ≤ twice its own pre-window median absolute deviation, or its separation from the runner-up is ≤ max(MAD, threshold/5). These are provisional engineering rules, not probabilities. `compare.js score` joins separately supplied labels after prediction. Set `partition` to `development`, `historical` or `held-out`; optionally supply `application` and `fault` on each truth row. The operator must validate the input digests/order and independence of splits; declaring a partition does not establish it. Comparison keys bind numbered cases, input hashes, splits and thresholds; they are not old overnight queue keys.
+
+Default Omega replay remains unchanged. Tirion implemented these local milestones with Node’s built-in test runner, Git, the existing Omega libraries and a read-only SonarQube MCP lookup. No new model or package is required. The historical 270-case comparison is in [implementation status](IMPLEMENTATION-STATUS.md).
+
 ## Additional evaluation
 
 [Offline quality checks and 270-case benchmark](REVIEW.md)
