@@ -18,4 +18,14 @@ This mode starts the next job immediately, never sleeps to reach a target durati
 
 5. On interruption, restart the identical command and inspect the distinct session ID, saved checkpoints and exact receipt reuse. Do not add separate sessions to claim an uninterrupted run. Inspect audit gaps, failures, artifact digests, actual start/end and duration before calling a session qualifying. Generate HTML privately as in DEMO-GUIDE.md. Never publish the entire output directory.
 
-The historical RE2 manifest preflight counted 270 distinct readable inputs. It is already evaluated, not a new held-out cohort. Its readiness check did not establish six hours of substantive new work. No qualifying run was started by this change.
+## Release workload decision
+
+Retain the reviewed December 20 evidence rather than repeating old cases or pacing synthetic work. Its log documents **6 h 0.304 s elapsed**, 15 jobs and 85 periodic artifact audits; it is not six hours of continuous CPU processing. See [the run summary](runs/2026-12-20/run-review.json).
+
+| Option | Availability and useful work |
+|---|---|
+| Continuous replay | 270 distinct RE2 recordings are readable but already evaluated. A controlled 12-recording sample finished in 2.107 s (1.941 s in jobs, no scheduled waiting). Linear sizing gives roughly 47 s for 270 on this machine, not an SLA or a new full-cohort run. No new authorized recordings were established. |
+| Continuous monitoring | Could wait for **new** samples while checking availability, coverage and real trigger conditions. Requires a permitted service, read-only telemetry access, agreed sampling cadence, stable incident IDs, retention limits and an audited source. No such source or ingest loop has been verified here. |
+| Engineering checks and Tirion | Useful when a new revision or verified issue arrives. Repeating an unchanged check adds no meaningful work. PR #1's current published check passed, there was no open issue returned, and no approved live dispatch was demonstrated. |
+
+Local readiness snapshot: 294 GiB available, AC attached at 80% battery; existing anonymous inputs occupy 227 MiB and the prior two-case demo tree about 276 KiB. Recheck `df -h .` and `pmset -g batt` at launch; artifact growth depends on input and receipt volume. Use Node, the existing Omega dependencies, private local storage and an authorized queue. Continuous mode processes a finite queue; it does not monitor. Do not use the command above for an unattended evidence run unless the owner approves a newly justified workload. No qualifying run was started.
