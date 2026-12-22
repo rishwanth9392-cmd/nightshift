@@ -16,7 +16,7 @@ The single recovery command runs a two-case synthetic queue. It waits for the se
 node engineering.js --review --input fixtures/synthetic.csv --split 120 --out runs/review-demo-01 --snapshot "$SNAPSHOT"
 ```
 
-`SNAPSHOT` must be a private GitHub check-runs response. An offline pass cannot authorize action. Show the attempt’s `workflow.json`, not raw snapshots or `.omega/`. A missing or wrong check should **not** be represented as success. To request the live read, replace `--snapshot "$SNAPSHOT"` with `--live`; use an already authorized read-only token via the environment, not in source or command arguments. No check is submitted. Retrying the same job at the same revision creates a new attempt, revalidates replay artifacts and checks quality anew.
+`SNAPSHOT` must be a private GitHub check-runs response under `runs/`, `NIGHTSHIFT_OUTPUT_ROOT`, or a private absolute `NIGHTSHIFT_SNAPSHOT_ROOT` configured by the operator. An offline pass cannot authorize action. Show the attempt’s `workflow.json`, not raw snapshots or `.omega/`. A missing or wrong check should **not** be represented as success. To request the live read, replace `--snapshot "$SNAPSHOT"` with `--live`; use an already authorized read-only token via the environment, not in source or command arguments. No check is submitted. Retrying the same job at the same revision creates a new attempt, revalidates replay artifacts and checks quality anew.
 
 ## Bounded Tirion handoff (conditional; not a scripted success)
 

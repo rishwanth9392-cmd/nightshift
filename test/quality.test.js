@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {quality,decide} from '../quality.js';
 const sha='ab'.repeat(20);
@@ -32,4 +34,25 @@ test('Omega verifies a blocked decision without forwarding check text or overwri
   assert.match(result.handoff,/Tirion/);
   assert.ok(!JSON.stringify(result).includes('PRIVATE_SENTINEL'));
   await assert.rejects(quality(opts));
+});
+test('quality rejects unauthorized snapshots and the verifier accepts no path argument',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'quality-boundary-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const base=join(root,'allowed'), sibling=join(root,'allowed-other');
+  mkdirSync(base); mkdirSync(sibling);
+  const prior=process.env.NIGHTSHIFT_SNAPSHOT_ROOT;
+  process.env.NIGHTSHIFT_SNAPSHOT_ROOT=base;
+  t.after(()=>{if(prior===undefined) delete process.env.NIGHTSHIFT_SNAPSHOT_ROOT; else process.env.NIGHTSHIFT_SNAPSHOT_ROOT=prior;});
+  const bytes=JSON.stringify(snap(row)), digest=createHash('sha256').update(bytes).digest('hex');
+  const outside=join(sibling,'checks'), inside=join(base,'checks'), out=join(base,'review');
+  writeFileSync(outside,bytes); writeFileSync(inside,bytes);
+  symlinkSync(outside,join(base,'link'));
+  symlinkSync(sibling,join(base,'linked-parent'));
+  const verify=snapshot=>spawnSync(process.execPath,['quality.js','--verify',snapshot,sha,digest,'pass'],{encoding:'utf8'});
+  assert.equal(verify(inside).status,1);
+  for(const snapshot of [outside,`${base}/../allowed-other/checks`,join(base,'link'),join(base,'linked-parent','checks'),base]){
+    await assert.rejects(quality({snapshot,sha,out}),/authorized directory/);
+    assert.equal(verify(snapshot).status,1);
+  }
+  assert.ok(!existsSync(out));
 });

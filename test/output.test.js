@@ -9,7 +9,7 @@ function setup(t){const out=mkdtempSync(join(tmpdir(),'ns-owned-')); t.after(()=
 const json=p=>JSON.parse(readFileSync(p));
 test('changing analysis bytes changes the fingerprint without a commit',t=>{
   const {out}=setup(t);
-  for(const file of ['telemetry.js','investigate.js','verify.js','report.js','replay.js','output.js','package-lock.json']) copyFileSync(file,join(out,file));
+  for(const file of ['telemetry.js','investigate.js','verify.js','report.js','replay.js','output.js','cli-paths.js','package-lock.json']) copyFileSync(file,join(out,file));
   assert.equal(sourceFingerprint(out),sourceFingerprint());
   writeFileSync(join(out,'verify.js'),'// changed analysis'); assert.notEqual(sourceFingerprint(out),sourceFingerprint());
 });
@@ -18,6 +18,9 @@ test('owned CLI syntax failure and worker failure do not expose previous success
   const cli=spawnSync(process.execPath,['replay.js','--out',a.out,'--unknown'],{encoding:'utf8',env:{...process.env,NIGHTSHIFT_OUTPUT_ROOT:tmpdir()}});
   assert.equal(cli.status,1); assert.equal(json(join(a.out,'current.json')).status,'failed');
   await replay(a); const bad=join(a.out,'bad.csv'); writeFileSync(bad,'time,x_cpu\n1,1\n1,2');
+  const previous=process.env.NIGHTSHIFT_INPUT_ROOT;
+  process.env.NIGHTSHIFT_INPUT_ROOT=a.out;
+  t.after(()=>{if(previous===undefined) delete process.env.NIGHTSHIFT_INPUT_ROOT; else process.env.NIGHTSHIFT_INPUT_ROOT=previous;});
   await assert.rejects(replay({...a,input:bad})); assert.equal(json(join(a.out,'current.json')).status,'failed');
   assert.ok(!existsSync(join(a.out,'report.md'))); assert.ok(!existsSync(join(a.out,'result.json')));
 });

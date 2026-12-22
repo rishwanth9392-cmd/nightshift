@@ -4,7 +4,7 @@ The December 21 benchmark used published revision 6589d4d for replay. The new to
 
 ## Quality review
 
-Use an independently verified full target commit SHA and a fresh GitHub snapshot captured outside Git. Set OWNER, REPO, SHA and SNAPSHOT accordingly. The snapshot must fit in one page. Choose a fresh output directory inside runs.
+Use an independently verified full target commit SHA and a fresh GitHub snapshot captured outside Git. Set OWNER, REPO, SHA and SNAPSHOT accordingly. Store the snapshot in `runs/`, the configured `NIGHTSHIFT_OUTPUT_ROOT`, or a dedicated private directory whose absolute path you set in `NIGHTSHIFT_SNAPSHOT_ROOT`. Use a regular file, not a symlink, and keep the directory under operator control. The snapshot must fit in one page. Choose a fresh output directory inside runs.
 
 ```sh
 (umask 077; set -C; gh api "repos/$OWNER/$REPO/commits/$SHA/check-runs?filter=all&per_page=100" > "$SNAPSHOT") &&

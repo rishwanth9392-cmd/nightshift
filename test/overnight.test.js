@@ -10,7 +10,16 @@ test('overnight schedule spaces real jobs through six elapsed hours',()=>{
   assert.deepEqual([0,1,2,3].map(i=>offsetMs('six-hours',i,4)),[0,7200000,14400000,21600000]);
   assert.equal(offsetMs('six-hours',0,1),21600000);
 });
-function setup(t){const dir=mkdtempSync(join(tmpdir(),'nightshift-queue-')); t.after(()=>rmSync(dir,{recursive:true,force:true})); return {dir,queue:join(dir,'private.json'),out:join(dir,'results'),mode:'dry-run'};}
+function setup(t){
+  const dir=mkdtempSync(join(tmpdir(),'nightshift-queue-')), previous=process.env.NIGHTSHIFT_INPUT_ROOT;
+  process.env.NIGHTSHIFT_INPUT_ROOT=dir;
+  t.after(()=>{
+    if(previous===undefined) delete process.env.NIGHTSHIFT_INPUT_ROOT;
+    else process.env.NIGHTSHIFT_INPUT_ROOT=previous;
+    rmSync(dir,{recursive:true,force:true});
+  });
+  return {dir,queue:join(dir,'private.json'),out:join(dir,'results'),mode:'dry-run'};
+}
 function manifest(a,inputs){writeFileSync(a.queue,JSON.stringify({version:1,jobs:inputs.map(input=>({split:120,input}))}));}
 test('continuous mode rejects repeated recordings and finishes real work without pacing',async t=>{
   const a=setup(t);manifest(a,[fixture,fixture]);assert.throws(()=>readyJobs(a.queue),/repeated/);

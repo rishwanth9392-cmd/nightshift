@@ -2,7 +2,7 @@
 
 1. Check the intended local commit and clean tree. Run `npm test` and the separate recovery drill in DEMO-GUIDE.md. Use only private local storage with adequate disk, power, and no system sleep.
 2. Review the entire queue for redistribution rights, sanitized CPU inputs, real work, known split times, no labels, and no overlapping or cloned incidents. The preflight checks distinct input bytes, not semantic independence or total wall time. Time a representative separate batch; do not pad a short queue or relabel waiting as investigation.
-3. Set `NIGHTSHIFT_QUEUE_MANIFEST` to the exact absolute authorized manifest, `NIGHTSHIFT_OUTPUT_ROOT` to an existing private parent, and `RUN` to a fresh child. Check the actual queue **without starting it**:
+3. Set `NIGHTSHIFT_QUEUE_MANIFEST` to the exact absolute authorized manifest, `NIGHTSHIFT_INPUT_ROOT` to the existing absolute private directory containing the sanitized CSVs, `NIGHTSHIFT_OUTPUT_ROOT` to an existing private output parent, and `RUN` to a fresh child. Check the actual queue **without starting it**:
 
 ```sh
 node overnight.js --preflight --queue "$NIGHTSHIFT_QUEUE_MANIFEST"

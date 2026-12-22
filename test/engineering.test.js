@@ -38,6 +38,13 @@ test('no arbitrary task, offline dispatch, wrong repo or unsupported proposal',a
   await assert.rejects(capture(sha,'token',async()=>Response.json({check_runs:[run]})));
   await assert.rejects(capture(sha,''));
 });
+test('Git review accepts only literal full commit IDs before invoking Git',async()=>{
+  for(const value of ['HEAD','a'.repeat(39),sha+'\n','-n',sha+'^',null,[sha]]){
+    assert.throws(()=>proposalScope(sha,value),{message:'Review evidence rejected'});
+    assert.throws(()=>proposalScope(value,sha),{message:'Review evidence rejected'});
+    if(value!==null) await assert.rejects(review({review:true,'public-read':true,'quality-revision':value,input:'fixtures/synthetic.csv',split:'120'}),{message:'Review evidence rejected'});
+  }
+});
 test('corrupt snapshot blocks; recovered replay reuses verified receipts and offline gate stays pending',async t=>{
   const root=mkdtempSync(join(tmpdir(),'engineering-')),prev=process.env.NIGHTSHIFT_OUTPUT_ROOT;process.env.NIGHTSHIFT_OUTPUT_ROOT=root;
   t.after(()=>{if(prev===undefined)delete process.env.NIGHTSHIFT_OUTPUT_ROOT;else process.env.NIGHTSHIFT_OUTPUT_ROOT=prev;rmSync(root,{recursive:true,force:true});});

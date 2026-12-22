@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fork} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync,existsSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {investigate} from '../investigate.js';
 import {check} from '../verify.js';
-import {replay} from '../replay.js';
+import {replay,replayIdentity} from '../replay.js';
 const input = resolve('fixtures/synthetic.csv'), csv = readFileSync(input,'utf8');
 function score(text,threshold=5) {
   const evidence = investigate(text,120,threshold);
@@ -37,9 +37,30 @@ test('independent checker rejects misreported numbers',()=>{
 });
 function setup(t) {
   const out = mkdtempSync(join(tmpdir(),'nightshift-'));
-  t.after(()=>rmSync(out,{recursive:true,force:true}));
+  const previous=process.env.NIGHTSHIFT_INPUT_ROOT;
+  process.env.NIGHTSHIFT_INPUT_ROOT=out;
+  t.after(()=>{
+    if(previous===undefined) delete process.env.NIGHTSHIFT_INPUT_ROOT;
+    else process.env.NIGHTSHIFT_INPUT_ROOT=previous;
+    rmSync(out,{recursive:true,force:true});
+  });
   return {input,out,split:120};
 }
+test('replay reads only regular CSVs in the authorized roots',t=>{
+  const args=setup(t), base=join(args.out,'allowed'), sibling=join(args.out,'allowed-other');
+  mkdirSync(base); mkdirSync(sibling);
+  process.env.NIGHTSHIFT_INPUT_ROOT=base;
+  const inside=join(base,'allowed.csv'), outside=join(sibling,'outside.csv');
+  for(const path of [inside,outside,join(base,'wrong.txt')]) writeFileSync(path,csv);
+  mkdirSync(join(base,'directory.csv'));
+  symlinkSync(outside,join(base,'link.csv'));
+  symlinkSync(sibling,join(base,'linked-parent'));
+  assert.equal(replayIdentity({...args,input:inside}).input,realpathSync(inside));
+  assert.equal(replayIdentity(args).input,realpathSync(input));
+  for(const disallowed of [outside,`${base}/../allowed-other/outside.csv`,join(base,'link.csv'),join(base,'linked-parent','outside.csv'),join(base,'directory.csv'),join(base,'wrong.txt'),null,'']){
+    assert.throws(()=>replayIdentity({...args,input:disallowed}),/authorized directory|sanitized|invalid input/);
+  }
+});
 test('kill after first durable receipt, restart and reuse it; identical rerun reuses both', {timeout:60000},async t=>{
   const args = setup(t);
   const child = fork(resolve('fixtures/pause.js'));

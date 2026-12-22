@@ -1,7 +1,7 @@
 import {defineHarness} from '@future-agi/omega-sdk';
 import {createHash,randomUUID} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,renameSync,rmSync} from 'node:fs';
-import {outputDirectory} from './cli-paths.js';
+import {outputDirectory,replayInput} from './cli-paths.js';
 import {atomic,withAttempt} from './output.js';
 import {join,resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('.',import.meta.url));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const digest = file => hash(readFileSync(file));
 export function sourceFingerprint(base=root) {
-  return hash(JSON.stringify(['telemetry.js','investigate.js','verify.js','report.js','replay.js','output.js','package-lock.json'].map(name=>[name,digest(join(base,name))])));
+  return hash(JSON.stringify(['telemetry.js','investigate.js','verify.js','report.js','replay.js','output.js','cli-paths.js','package-lock.json'].map(name=>[name,digest(join(base,name))])));
 }
 function checkpoint(path,job) {
   if (!existsSync(path)) return {};
@@ -29,10 +29,9 @@ export function replay(options,afterInvestigation = ()=>{},onVerified = ()=>{}) 
   return withAttempt(resolve(options.out),ctx=>execute(options,afterInvestigation,onVerified,ctx));
 }
 export function replayIdentity(options) {
-  const input = resolve(options.input);
   const split = number(String(options.split)), threshold = number(String(options['min-delta'] ?? 5));
   if (!Number.isSafeInteger(split) || threshold === null || threshold < 0) throw Error('invalid split or threshold');
-  if (!input.endsWith('.csv')) throw Error('select a sanitized .csv file');
+  const input = replayInput(options.input);
   const inputHash = digest(input);
   const commit = execFileSync('/usr/bin/git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   const fingerprint=sourceFingerprint();

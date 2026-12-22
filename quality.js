@@ -1,12 +1,13 @@
 import {createHash} from 'node:crypto';
 import {closeSync,constants,fstatSync,mkdirSync,openSync,readSync} from 'node:fs';
-import {join,resolve} from 'node:path';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {defineHarness} from '@future-agi/omega-sdk';
-import {outputDirectory} from './cli-paths.js';
+import {outputDirectory,reviewSnapshot} from './cli-paths.js';
 
 const self = fileURLToPath(import.meta.url);
+const verificationFile = 'quality-snapshot.json';
 const fullSha = s => typeof s==='string' && /^[0-9a-f]{40}$/i.test(s);
 const invalid = () => { throw Error('Invalid review input'); };
 
@@ -38,20 +39,20 @@ function inspect(path,sha) {
     }
     if (readSync(fd,Buffer.alloc(1),0,1,null)) invalid();
     const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-    return {digest:createHash('sha256').update(bytes).digest('hex'),decision:decide(data,sha)};
+    return {bytes,digest:createHash('sha256').update(bytes).digest('hex'),decision:decide(data,sha)};
   } finally { closeSync(fd); }
 }
 export async function quality({snapshot,sha,out}) {
   if (!fullSha(sha)) invalid();
   sha=sha.toLowerCase();
-  const input=resolve(snapshot);
-  const {digest,decision}=inspect(input,sha);
+  const input=reviewSnapshot(snapshot);
+  const {bytes,digest,decision}=inspect(input,sha);
   const dir=outputDirectory(out);
   mkdirSync(dir,{mode:0o700});
   const harness=await defineHarness({name:'nightshift-quality',rootDir:join(dir,'.omega')}).start();
   try {
     const {receipt}=await harness.runGovernedCommand({command:process.execPath,
-      args:[self,'--verify',input,sha,digest,decision],label:'verify-quality-review'});
+      args:[self,'--verify',sha,digest,decision],files:{[verificationFile]:bytes},label:'verify-quality-review'});
     if (receipt?.status!=='passed' || typeof receipt.id!=='string' || !/^[A-Za-z0-9_-]{1,128}$/.test(receipt.id)) invalid();
     if (inspect(input,sha).digest!==digest) invalid();
     return {schemaVersion:1,sha,decision,receiptId:receipt.id,
@@ -62,9 +63,9 @@ if (import.meta.main) {
   try {
     const args=process.argv.slice(2);
     if (args[0]==='--verify') {
-      if (args.length!==5) invalid();
-      const result=inspect(args[1],args[2]);
-      if (result.digest!==args[3] || result.decision!==args[4]) invalid();
+      if (args.length!==4 || !fullSha(args[1])) invalid();
+      const result=inspect(verificationFile,args[1]);
+      if (result.digest!==args[2] || result.decision!==args[3]) invalid();
     } else {
       const {values}=parseArgs({args,options:{snapshot:{type:'string'},sha:{type:'string'},out:{type:'string'}}});
       const summary=await quality(values);

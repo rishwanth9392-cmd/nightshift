@@ -11,12 +11,12 @@ import {replay,replayIdentity} from './replay.js';
 
 const repository='rishwanth9392-cmd/nightshift';
 const root=fileURLToPath(new URL('.',import.meta.url));
-const git=(args,cwd=root)=>execFileSync('/usr/bin/git',args,{cwd,encoding:'utf8',timeout:10000,maxBuffer:1048576,stdio:['ignore','pipe','pipe']}).trimEnd();
+const gitOptions={cwd:root,encoding:'utf8',shell:false,timeout:10000,maxBuffer:1048576,stdio:['ignore','pipe','pipe']};
 const requireThat=value=>{if(!value)throw Error('Review evidence rejected');};
-const shaPattern=/^[a-f0-9]{40}$/;
+const isSha=value=>typeof value==='string' && /^[a-f0-9]{40}$/.test(value);
 // The repository and API host are operator policy, never taken from check text.
 export async function capture(sha,token,request=fetch,{publicRead=false}={}){
-  requireThat(shaPattern.test(sha) && (publicRead || token));
+  requireThat(isSha(sha) && (publicRead || token));
   const headers={Accept:'application/vnd.github+json'};
   if(!publicRead)headers.Authorization=`Bearer ${token}`;
   const response=await request(`https://api.github.com/repos/${repository}/commits/${sha}/check-runs?filter=all&per_page=100`,{redirect:'error',signal:AbortSignal.timeout(15000),headers});
@@ -49,14 +49,19 @@ export async function annotationSummary(run,token,request=fetch){
   }catch{return {status:'unavailable'};}
 }
 export function handoff(decision,live,sha){
-  if(!live || decision!=='analysis-failed' || !shaPattern.test(sha))return null;
+  if(!live || decision!=='analysis-failed' || !isSha(sha))return null;
   return {status:'PENDING',template:'document-failed-quality-check/v1',repository,revision:sha,allowedFiles:['DEMO-GUIDE.md'],instruction:'Investigate the failed check and propose a runbook clarification, only if supported. Human review required.',executionAttempts:0,maxAttempts:1,operatorArgv:['tirion','--deny-tool','*','--no-subagents','--no-memory-auto-save','--max-model-requests','1','--timeout','60','--prompt-permission-mode','fail-on-ask','--prompt',`For NightShift revision ${sha}, a completed SonarCloud check failed. Draft a short DEMO-GUIDE.md runbook paragraph for reviewing this failed check. No specific issue or cause is known. Do not run commands or claim a correction.`]};
 }
-export function proposalScope(base,proposed,cwd=root){
-  requireThat(shaPattern.test(base) && shaPattern.test(proposed) && git(['rev-list','--parents','-n','1',proposed],cwd)===`${proposed} ${base}`);
-  requireThat(git(['diff','--no-renames','--name-status',base,proposed],cwd)==='M\tDEMO-GUIDE.md');
-  requireThat(git(['ls-tree',proposed,'DEMO-GUIDE.md'],cwd).startsWith('100644 blob '));
-  return git(['diff','--no-ext-diff','--no-textconv',base,proposed,'--','DEMO-GUIDE.md'],cwd);
+export function proposalScope(base,proposed){
+  if(typeof base!=='string' || !/^[a-f0-9]{40}$/.test(base) ||
+     typeof proposed!=='string' || !/^[a-f0-9]{40}$/.test(proposed)) throw Error('Review evidence rejected');
+  const parents=execFileSync('/usr/bin/git',['rev-list','--parents','-n','1','--end-of-options',proposed,'--'],gitOptions);
+  requireThat(parents.trimEnd()===`${proposed} ${base}`);
+  const changes=execFileSync('/usr/bin/git',['diff','--no-ext-diff','--no-textconv','--no-renames','--name-status','--end-of-options',base,proposed,'--'],gitOptions);
+  requireThat(changes.trimEnd()==='M\tDEMO-GUIDE.md');
+  const entry=execFileSync('/usr/bin/git',['ls-tree',proposed,'--','DEMO-GUIDE.md'],gitOptions);
+  requireThat(entry.startsWith('100644 blob '));
+  return execFileSync('/usr/bin/git',['diff','--no-ext-diff','--no-textconv','--end-of-options',base,proposed,'--','DEMO-GUIDE.md'],gitOptions).trimEnd();
 }
 export function qualityDisposition(decision,source){
   if(source==='offline')return 'REQUEST_MORE_EVIDENCE';
@@ -69,7 +74,10 @@ export async function review(v){
   requireThat(v.review && [v.live,publicRead,v.snapshot].filter(Boolean).length===1 && (!v['quality-revision'] || publicRead) && (!v.proposal || v.live));
   const identity=replayIdentity(v),head=identity.config.commit,job=identity.job;
   const sha=v['quality-revision']??head;
-  if(publicRead){requireThat(shaPattern.test(sha));git(['merge-base','--is-ancestor',sha,head]);}
+  if(publicRead){
+    if(typeof sha!=='string' || !/^[a-f0-9]{40}$/.test(sha) || !/^[a-f0-9]{40}$/.test(head)) throw Error('Review evidence rejected');
+    execFileSync('/usr/bin/git',['merge-base','--is-ancestor','--',sha,head],gitOptions);
+  }
   const source=publicRead?'public':v.live?'authenticated':'offline';
   const dir=outputDirectory(v.out),marker=join(dir,'.engineering-owner');
   if(!existsSync(dir)){mkdirSync(dir,{mode:0o700});writeFileSync(marker,job,{flag:'wx',mode:0o600});}
@@ -96,7 +104,12 @@ export async function review(v){
         }
         return quality({sha:revision,snapshot,out:join(run,label)});
       }
-      if(v.live||publicRead)requireThat(git(['rev-parse','HEAD'])===head && git(['status','--porcelain'])==='' && [`https://github.com/${repository}`,`https://github.com/${repository}.git`,`git@github.com:${repository}.git`].includes(git(['remote','get-url','origin'])));
+      if(v.live||publicRead){
+        const current=execFileSync('/usr/bin/git',['rev-parse','HEAD'],gitOptions).trimEnd();
+        const status=execFileSync('/usr/bin/git',['-c','core.fsmonitor=false','status','--porcelain'],gitOptions).trimEnd();
+        const origin=execFileSync('/usr/bin/git',['remote','get-url','origin'],gitOptions).trimEnd();
+        requireThat(current===head && status==='' && [`https://github.com/${repository}`,`https://github.com/${repository}.git`,`git@github.com:${repository}.git`].includes(origin));
+      }
       const base=await gate(sha,'base');
       const disposition=qualityDisposition(base.decision,source);
       step('QUALITY_RESULT',base.decision,sha,base.receiptId);
@@ -109,7 +122,8 @@ export async function review(v){
       atomic(join(run,'handoff.json'),JSON.stringify(task));step('AWAIT_REVIEW','Human-controlled Tirion worktree required','handoff.json');
       if(!v.proposal)return 'AWAIT_REVIEW';
       step('VALIDATE_PROPOSAL','Check direct child revision and fixed documentation scope',sha);
-      const diff=proposalScope(sha,v.proposal);requireThat(git(['status','--porcelain','--untracked-files=normal'])==='');
+      const diff=proposalScope(sha,v.proposal);
+      requireThat(execFileSync('/usr/bin/git',['-c','core.fsmonitor=false','status','--porcelain','--untracked-files=normal'],gitOptions).trimEnd()==='');
       atomic(join(run,'proposal.diff'),diff);
       // Only a regular documentation file can differ, so test the identical trusted code at base.
       try{execFileSync(process.execPath,['--test'],{cwd:root,timeout:90000,stdio:'ignore'});}

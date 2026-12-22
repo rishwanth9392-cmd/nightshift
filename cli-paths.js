@@ -4,6 +4,38 @@ import {fileURLToPath} from 'node:url';
 
 const local=name=>fileURLToPath(new URL(name,import.meta.url));
 
+function authorizedFile(value,roots){
+  if(typeof value!=='string' || !value.trim() || value.includes('\0')) throw Error('invalid input file');
+  const target=resolve(value);
+  for(const configured of roots){
+    if(!isAbsolute(configured)) throw Error('invalid input root');
+    const lexical=resolve(configured);
+    if(lexical===parse(lexical).root) throw Error('invalid input root');
+    const base=realpathSync(configured);
+    if(base===parse(base).root) throw Error('invalid input root');
+    const prefix=[lexical,base].find(dir=>target.startsWith(dir+sep));
+    if(!prefix) continue;
+    const canonical=realpathSync(target);
+    if(!canonical.startsWith(base+sep) || canonical!==join(base,target.slice(prefix.length+1)) || !lstatSync(target).isFile()){
+      throw Error('input outside authorized directory or not a regular file');
+    }
+    return canonical;
+  }
+  throw Error('input outside authorized directory');
+}
+
+export function replayInput(value){
+  const configured=process.env.NIGHTSHIFT_INPUT_ROOT;
+  const file=authorizedFile(value,configured===undefined?[local('fixtures')]:[local('fixtures'),configured]);
+  if(!file.endsWith('.csv')) throw Error('select a sanitized .csv file');
+  return file;
+}
+
+export function reviewSnapshot(value){
+  const roots=[local('runs'),process.env.NIGHTSHIFT_OUTPUT_ROOT,process.env.NIGHTSHIFT_SNAPSHOT_ROOT];
+  return authorizedFile(value,roots.filter(root=>root!==undefined));
+}
+
 export function outputDirectory(value) {
   const configured=process.env.NIGHTSHIFT_OUTPUT_ROOT ?? local('runs');
   if(!isAbsolute(configured) || typeof value!=='string' || !value.trim()) throw Error('invalid output root or directory');
