@@ -17,6 +17,17 @@ The printed receipts were cross-checked against `completed` events and `result.j
 
 `npm run dry-recovery -- runs/readiness-pull-the-plug` killed its own worker midway through case 2, skipped case 1 on restart, and reused the exact case-2 investigator receipt `gtr_642881fe-f91b-4d56-96e0-27268d916f4a`. Both outcomes were verified (alert, abstain). The generated dashboard showed both explanations, one interrupted restart and one completed-job skip. Follow [the demo instructions](DEMO-GUIDE.md) to record another short drill, never to reconstruct the historical run.
 
+## Final audit at published main
+
+On December 22 at `a1cb880a7b3cb237c1f065e3f0146e22402864b8`, the installed `qwen3:4b` (`359d7dd4bcda`, tool support confirmed) served two fresh synthetic handoffs over loopback with cloud features disabled. Each completed all four local chat requests. The CLI printed the workflow IDs below; the investigator and **numerical verifier** receipts each matched the corresponding job result and completed ledger events. The reviewer checked these references; they are not model-turn receipts.
+
+| UTC | Threshold and decision | Omega workflow | Investigator / verifier receipts |
+|---|---|---|---|
+| 14:12:16–14:13:34 | 5: alert, `checkoutservice_cpu` +7.125 | `workflow_run_cb46c548-6d08-4d11-aa81-ba64e54e3d07` | `gtr_a8964b58-efa8-4e20-830a-ea0b1ab7a132` / `gtr_860b4c9a-032d-4fe8-9639-3c88bebf37c9` |
+| 14:13:35–14:15:55 | 8: abstain | `workflow_run_72c0832c-5af7-4741-9732-118099d8b47d` | `gtr_15f3934c-514b-4092-9d00-496d0639c8ae` / `gtr_455833d6-8c87-49e3-b789-c62b76b5e3c2` |
+
+A separate deterministic SIGKILL drill skipped completed `case-1`, resumed `case-2` using `gtr_d975cc5f-0908-4040-ada7-3fd051357b65`, and finished with alert and abstain. The reviewed dashboard is local at `runs/final-release-recovery/morning.html`. Do not publish the raw output directories. The six-hour files were read only.
+
 ## Scope of security evidence
 
 Tirion read the SonarQube gate directly and confirmed the historical release check on GitHub. The project has a working GitHub-to-Omega quality read; Vortex and a live proposal dispatch are not demonstrated. A redacted Gitleaks history scan reported a generic-key match on `benchmark-historical.json` at `f063bd2`. Review confirmed the matched field was the benchmark cohort SHA-256 identifier produced by `compare.js`, not a credential; no rule or finding was suppressed.
