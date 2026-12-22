@@ -1,4 +1,6 @@
-# Engineering verification
+# Engineering verification · historical December 21 notes
+
+The checkpoints below are not the current release state. [Submission readiness](SUBMISSION-READINESS.md) tracks the verified December 22 release, current execution evidence and remaining owner actions.
 
 The clean `nightshift/dec21-rebuild` checkout at `abfd5ff8d89b6fd45a34794599b9b506c4587e3b` passed all 32 baseline tests with Node 26.10.0. The suite included real Omega command receipts and process interruption/restart. The baseline is retained locally at `checkpoint/dec21-abfd5ff`.
 
@@ -23,7 +25,7 @@ The adaptive method did not improve the aggregate result. Keep deterministic rep
 - Controlled recovery: skipped `case-1`, resumed `case-2`, reused `gtr_1ec3f0b9-9da2-4e2f-a682-8654e153fd69`, outcomes alert/abstain. Private demo report and journals under `runs/dec21-engineering-drill/`; no changes to historical evidence.
 - The CLI and its tool denial/timeout flags were inspected; operator dispatch was **not** exercised with a model. Only a documentation proposal is supported. Tests and successful process exit do not prove a useful draft. No automatic release, issue-level diagnosis, Vortex run, or live proposed-revision gate.
 - The complete suite progressed from 32 baseline tests to 34 after the coordinator. The first comparison run exposed duplicate incident material in the synthetic demonstration manifest; the duplicate rejection was retained and the regression now checks it explicitly. Subsequent phase suites passed (36, 37, 38). Final verification also covers the bounded task and annotation adapter; no mock is counted as a live integration.
-- No qualifying overnight execution started. Verify a genuine workload of sufficient duration and grant separate launch approval. See OVERNIGHT-READINESS.md.
+- This December 21 engineering milestone did not start another unattended run. The separate December 20 run is preserved in [runs/](runs/README.md).
 
 ## December 21 release follow-up
 

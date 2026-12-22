@@ -1,39 +1,17 @@
-# Submission readiness · December 21, 2026
+# Night Shift submission checklist
 
-**Not submission-ready.** Target December 23 at 18:00 IST; official deadline December 23 at 23:59 IST. Preserve the old evidence and use the event's [rules](https://www.wemakedevs.org/hackathons/nightshift/rules) and [submission page](https://www.wemakedevs.org/hackathons/nightshift) for the final portal and feedback links. Confirm those links while signed in; this file does not constitute submission.
+The verified release is public `main` at `7fc0e715c1db35515e5f23aeba6494e79f2c6a91`. A follow-up branch is not a release: verify its exact PR gate before any separately approved merge, then verify the new `main` SHA and gate. Do not use a pass on one SHA to certify another.
 
-| Item | Status | Evidence or next action |
-|---|---|---|
-| Public GitHub repository | VERIFIED | [PR #1](https://github.com/rishwanth9392-cmd/nightshift/pull/1) and repository visibility were read from GitHub without authentication; PR is open on same-repository branch `nightshift/overnight-checkpoint`. |
-| MIT license | VERIFIED | Tracked [LICENSE](LICENSE) on the release candidate and original main. |
-| Updated README | VERIFIED | [README](README.md) documents setup, architecture, private inputs, recovery, and live/offline review. Local changes are not yet public. |
-| Environment configuration | VERIFIED | README documents operator variables and optional `GH_TOKEN`; no `.env` reader or required secret for default replay. |
-| `.env.example` | NOT APPLICABLE | No `.env` is loaded; variables are supplied by the operator when needed. |
-| Official Omega dependencies | VERIFIED | [package.json](package.json) and lockfile pin Future AGI Omega SDK and Core at `1.4.0`; test and live Omega command receipts verified. |
-| Publication content review | VERIFIED | Tracked-file Tirion scan found no actionable secrets, and the patch-range review checked for sensitive paths and credential patterns. Inventory contains no raw datasets, private labels, Omega state, Tirion transcripts or unintended generated files. The tracked aggregate benchmark and historical sanitized evidence are intentional. Detection is not proof that an unknown secret cannot exist; Git author metadata is not covered by the file scan. |
-| GitHub repository creation date | VERIFIED | Public GitHub metadata: 2026-12-17 08:23:47 UTC. Initial main commit `658f2bf` is on December 17, inside the event window. |
-| SonarQube project creation date | PENDING | Main analysis dated 2026-12-17 08:36 UTC proves analysis by then, not exact project creation. Owner can verify project/account provisioning evidence. |
-| PR #1 published baseline gate | VERIFIED | SonarQube reports `OK`; exact head `6589d4d3cebe77e8b7c9f6f4425ebf614b749d77` has completed success, check `156282028731`. A real Omega read recorded receipt `gtr_4f4005bf-e824-4f09-aa19-edcbe94e8d75` and `NO_ACTION`. |
-| Final PR quality gate | BLOCKED | Owner authorization and working GitHub authentication needed to fast-forward the PR branch. Then verify the new **full SHA** and its applicable gate. |
-| Final main quality gate | PENDING | Current public main `658f2bf` passed its old check, not the release. Separate review/merge authorization, then analysis of exact resulting main SHA. |
-| Six-hour execution log | VERIFIED | [Historical run](runs/2026-12-20/run-review.json): 21,600.304 seconds elapsed, 15 jobs, zero failures, 85 audits. [Events](runs/2026-12-20/NightShift-queue-events.jsonl) are preserved. Jobs were scheduled; elapsed time is not CPU processing time. |
-| Recovery demonstration | VERIFIED | `npm run dry-recovery -- runs/release-recovery` skipped case 1 and reused case 2 receipt `gtr_511281ff-0b87-425f-81c4-1891b38f6023` in a synthetic drill. |
-| Tirion development evidence | VERIFIED | `297c877` and its regression test show a real Tirion-authored workflow correction; the published exact-SHA no-action path was exercised. No model-generated change or live Vortex integration demonstrated. |
-| Tirion live proposal cycle | PENDING | No open issue was returned for published PR #1. Do not manufacture a defect or fabricate dispatch; wait for actionable evidence and owner-approved worktree/provider. |
-| Morning report | VERIFIED | Standalone HTML generated from the synthetic recovery and actual December 21 quality receipt, with historical benchmark shown separately. Output checks passed; visual recording review remains pending. |
-| Benchmark report | VERIFIED | [Aggregate metrics](benchmark-historical.json) and [methodology](REVIEW.md). Historical only: 270 cases, 179 alerts, 178 matches, 1 wrong, 91 abstentions, zero failures. |
-| Three-minute video | PENDING | [Recording script](FINAL-DEMO.md) prepared; record/export and verify accessibility. |
-| Registration and team eligibility | PENDING | Owner confirms registration, team membership, timing and other [event rules](https://www.wemakedevs.org/hackathons/nightshift/rules). Vortex setup has not been verified. |
-| Feedback form | PENDING | Owner completes the organizer-provided Tirion and Omega feedback form. |
-| Official submission links and submission | PENDING | Verify official portal, final public repo/Sonar/video links and log access. Owner submits and retains confirmation. |
+| Requirement | Evidence or next action |
+|---|---|
+| Public repository and open-source license | [Public GitHub repository](https://github.com/rishwanth9392-cmd/nightshift), [MIT license](LICENSE), [README](README.md), reproducible `npm ci` and `npm test`. No credentials needed for deterministic replay. |
+| Event window and eligibility | GitHub repository creation was verified as December 17, 2026 at 08:23 UTC. The SonarQube project was analyzed that day; that does not establish its exact creation time. Owner confirms registration, team membership, provisioning time, and that personal equipment, time and authorized data were used. |
+| Tirion and SonarQube | [PR #1](https://github.com/rishwanth9392-cmd/nightshift/pull/1) fixed three actual findings without changing the gate. [Exact merged main check](https://github.com/rishwanth9392-cmd/nightshift/runs/157673208910): passed, A security rating, zero reported vulnerabilities. Omega independently confirmed `NO_ACTION` for that SHA, receipt `gtr_7bd92752-108e-4696-baf9-61dee2bea39a`. Verify Vortex separately; neither the SonarQube MCP connection nor a GitHub check establishes Vortex activation. |
+| Omega, local AI and provenance | [Live verification](LIVE-VERIFICATION.md) records actual alert and abstention handoffs with `qwen3:4b`, Omega workflow IDs and checked receipts. The [README](README.md#what-runs-under-omega) separates deterministic governed commands from live Ollama agent turns and scripted tests. Never count a scripted or offline fixture as live inference. Keep model state, raw responses and provider logs private. |
+| Six-hour unattended execution | Retain the unmodified [December 20 log](runs/2026-12-20/NightShift-queue-events.jsonl) and [review](runs/2026-12-20/run-review.json): 21,600.304 seconds elapsed, 15 jobs, zero failures and 85 audits. It includes scheduled waits, not six hours of processing. The export shows no restart; owner confirms it was unattended and can substantiate input provenance. |
+| Pull-the-plug and morning report | [Reproducible separate synthetic drill](DEMO-GUIDE.md) kills a real child after a durable checkpoint, then asserts both the completed-job skip and exact receipt reuse. [The December 22 drill](LIVE-VERIFICATION.md#separate-pull-the-plug-drill) verified alert and abstention explanations, one interrupted restart and one completed-job skip. [December 21 benchmark](REVIEW.md#december-21-benchmark) is historical, not independent or held-out validation. |
+| Publication scan | Scan the intended commit and its reachable history with redacted output. Review new artifacts by allowlist; never publish full `.omega/`, model stores, credentials, raw input, evaluation answers or private Tirion transcripts. A clean scan is not proof that no secret ever existed. |
+| Three-minute-or-shorter video | [Recording runbook](FINAL-DEMO.md) prepared. Record genuine commands and outcomes; verify the exported link when signed out. Video not verified. |
+| Feedback, final URLs and submission | Owner completes the organizer feedback form, verifies public repo/Sonar/video/log links and submits through the [official event page](https://www.wemakedevs.org/hackathons/nightshift) by December 23, 2026 at 23:59 IST. Retain confirmation. See the [official rules](https://www.wemakedevs.org/hackathons/nightshift/rules). |
 
-## Authorized publication only
-
-GitHub CLI returned HTTP 401 for the stored credential. The owner can renew it interactively without sharing credentials:
-
-```sh
-gh auth login --hostname github.com --git-protocol https --web
-gh auth status --hostname github.com
-```
-
-After separate approval and rechecking that `refs/pull/1/head` and `refs/heads/nightshift/overnight-checkpoint` still share the expected ancestor, run `git push origin HEAD:refs/heads/nightshift/overnight-checkpoint` from the reviewed clean checkout. This updates the existing PR without forcing or changing the local branch's upstream. Stop if the branch moved unexpectedly. Do not merge. GitHub check evidence and the SonarQube PR gate must both be checked against the new SHA; never substitute the older pass.
+**Not submission-ready** until the video, owner confirmations, link access, feedback and final portal steps are verified. Do not manufacture a failing check or dispatch a proposal for a passing one. Do not merge the follow-up without explicit approval.

@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {intact,json,location} from './queue-evidence.js';
+import {explainDecision} from './explain.js';
 const escape=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const num=x=>Number.isFinite(x)?Number(x.toFixed(3)):'—';
 const safe=(x,pattern)=>typeof x==='string'&&pattern.test(x)?escape(x):'—';
@@ -31,8 +32,8 @@ export function dashboard(dir,workflow,benchmark){
     if(!['alert','abstain'].includes(result.status)||result.status!==x.decision||result.service!==x.service)throw Error('Inconsistent result');
     counts.completed++;counts[result.status==='alert'?'alerts':'abstentions']++;
     if(result.status==='alert'&&Number.isFinite(result.delta))alerts.push({id:x.id,service:safe(result.service,/^[\w.-]{1,100}_cpu$/),delta:result.delta});
-    const explanation=['insufficient evidence','tied largest increase','largest qualifying CPU increase'].includes(e.reason)?e.reason:'Evidence not classified';
-    cards.push(`<details><summary>${x.id} · ${result.status==='alert'?safe(result.service,/^[\w.-]{1,100}_cpu$/):'Abstained'}</summary><p>${explanation}. Medians in input units.</p><table><tr><th>Candidate</th><th>Before</th><th>After</th><th>Change</th></tr>${e.stats.map(s=>`<tr><td>${safe(s.service,/^[\w.-]{1,100}_cpu$/)}</td><td>${num(s.before)}</td><td>${num(s.after)}</td><td>${num(s.delta)}</td></tr>`).join('')}</table><p>Investigator receipt: <code>${receipt(result.receiptIds.investigator)}</code><br>Verifier receipt: <code>${receipt(result.receiptIds.verifier)}</code></p></details>`);
+    const explanation=escape(explainDecision(e));
+    cards.push(`<details><summary>${x.id} · ${result.status==='alert'?safe(result.service,/^[\w.-]{1,100}_cpu$/):'Abstained'}</summary><p>${explanation} Medians in input units.</p><table><tr><th>Candidate</th><th>Before</th><th>After</th><th>Change</th></tr>${e.stats.map(s=>`<tr><td>${safe(s.service,/^[\w.-]{1,100}_cpu$/)}</td><td>${num(s.before)}</td><td>${num(s.after)}</td><td>${num(s.delta)}</td></tr>`).join('')}</table><p>Investigator receipt: <code>${receipt(result.receiptIds.investigator)}</code><br>Verifier receipt: <code>${receipt(result.receiptIds.verifier)}</code></p></details>`);
   }
   const w=workflow?json(workflow):null;
   if(w && (!state.items.some(x=>x.status==='completed' && intact(dir,x) && w.transitions?.every(t=>t.job===x.job))||!w.transitions.length||!w.transitions.every(t=>states.includes(t.state))))throw Error('Unrelated workflow');

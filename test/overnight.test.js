@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {overnight,offsetMs,readyJobs} from '../overnight.js';
 import {recovery} from '../fixtures/queue-recovery.js';
+import {dashboard} from '../dashboard.js';
 const fixture=resolve('fixtures/synthetic.csv');
 test('overnight schedule spaces real jobs through six elapsed hours',()=>{
   assert.deepEqual([0,1,2,3].map(i=>offsetMs('six-hours',i,4)),[0,7200000,14400000,21600000]);
@@ -31,6 +32,10 @@ test('queue SIGKILL/restart skips finished job, reuses interrupted investigator 
   const a=setup(t); const proof=await recovery(a.out); assert.deepEqual(proof.decisions,['alert','abstain']);
   const report=readFileSync(join(a.out,'morning.md'),'utf8');
   for(const match of report.matchAll(/\]\(([^)]+)\)/g)) assert.ok(existsSync(join(a.out,match[1])));
+  const html=dashboard(a.out);
+  assert.match(html,/\+7\.125 CPU units, meeting the configured minimum/);
+  assert.match(html,/\+7\.125 CPU units, below the configured minimum/);
+  assert.match(html,/1 interrupted-session restart\(s\); 1 completed-job skip\(s\)/);
 });
 test('queue continues after failure, redacts private input, retries failed job and repairs corrupt artifacts',async t=>{
   const a=setup(t), missing=join(a.dir,'secret-input.csv'); manifest(a,[missing,fixture]);

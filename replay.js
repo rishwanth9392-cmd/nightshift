@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('.',import.meta.url));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const digest = file => hash(readFileSync(file));
 export function sourceFingerprint(base=root) {
-  return hash(JSON.stringify(['telemetry.js','investigate.js','verify.js','report.js','replay.js','output.js','cli-paths.js','package-lock.json'].map(name=>[name,digest(join(base,name))])));
+  return hash(JSON.stringify(['telemetry.js','investigate.js','verify.js','report.js','explain.js','replay.js','output.js','cli-paths.js','package-lock.json'].map(name=>[name,digest(join(base,name))])));
 }
 function checkpoint(path,job) {
   if (!existsSync(path)) return {};
