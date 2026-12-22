@@ -9,7 +9,7 @@ function setup(t){const out=mkdtempSync(join(tmpdir(),'ns-owned-')); t.after(()=
 const json=p=>JSON.parse(readFileSync(p));
 test('changing analysis bytes changes the fingerprint without a commit',t=>{
   const {out}=setup(t);
-  for(const file of ['telemetry.js','investigate.js','verify.js','report.js','replay.js','output.js','cli-paths.js','package-lock.json']) copyFileSync(file,join(out,file));
+  for(const file of ['telemetry.js','investigate.js','verify.js','report.js','explain.js','replay.js','output.js','cli-paths.js','package-lock.json']) copyFileSync(file,join(out,file));
   assert.equal(sourceFingerprint(out),sourceFingerprint());
   writeFileSync(join(out,'verify.js'),'// changed analysis'); assert.notEqual(sourceFingerprint(out),sourceFingerprint());
 });

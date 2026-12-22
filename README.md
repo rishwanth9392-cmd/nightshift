@@ -6,7 +6,7 @@ Night Shift gives an on-call developer a morning report about overnight CPU chan
 
 [Execution log](runs/2026-12-20/NightShift-queue-events.jsonl) · [HTML report](runs/2026-12-20/NightShift-six-hours.html) · [Verification summary](runs/2026-12-20/run-review.json) · [Review notes](runs/README.md)
 
-The deterministic replay completed 15 jobs with 9 alerts, 6 abstentions and zero failures. Download the HTML file and open it locally to inspect the findings. Codex assisted with evidence verification and publication.
+This historical deterministic Omega session lasted 6 h 0.304 s elapsed and completed 15 jobs with 9 alerts, 6 abstentions, zero failures and 85 artifact audits. It included scheduled waits; it was neither six hours of active computation nor a live model run. Download the original HTML and open it locally. See [submission readiness](SUBMISSION-READINESS.md) for the release and the [demo runbook](FINAL-DEMO.md) for fresh, separate evidence.
 
 ## Run the synthetic replay
 
@@ -39,7 +39,7 @@ With an already-installed, tool-capable **local** Ollama model and an offline-on
 npm run triage -- --local-model <installed-model> --input fixtures/synthetic.csv --split 120 --out runs/triage-v2
 ```
 
-No model is selected implicitly. Without `--local-model` the command fails before replay, rather than returning a scripted result. The adapter uses only the local chat endpoint, sends no API key and refuses redirects. Run your own local server with cloud features disabled; the client cannot attest how a server implements inference. No live inference was run for this milestone.
+No model is selected implicitly. Without `--local-model` the command fails before replay; it never falls back to the scripted test provider. Use `ollama list` and `ollama show MODEL` to check the model is local and lists `tools`. Load the model before going offline, then bind the server to loopback with `OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 ollama serve`. The adapter uses only the local chat endpoint, sends no API key and refuses redirects. The client cannot attest how a different server implements inference. See [live verification](LIVE-VERIFICATION.md) for the actual `qwen3:4b` runs and the separate recovery drill.
 
 `triage.js` registers an investigator and reviewer with Omega Core 1.4.0 `defineTeam` (`previous` handoff). The investigator has one no-argument tool for the preselected replay. Only an exact copy of its verified finding can cross to the reviewer. The reviewer calls a reference-check tool with the job and both receipt IDs, then returns the checked finding and a bounded human follow-up. The CLI renders that result as a short morning report. Neither agent receives the CLI input path, environment, raw measurements or labels. Unexpected claims, references, tools or prose fail closed. An unsuccessful review does not invalidate a successful numerical replay or produce an agent report. Retry the command: the conversation starts over, but intact replay checkpoints and receipts are reused. No conversation history is required for recovery.
 
@@ -47,7 +47,7 @@ No model is selected implicitly. Without `--local-model` the command fails befor
 
 The parser expects plain unquoted numeric CSV, `time` and one or more `*_cpu` columns. It ignores other columns. Invalid times are counted across the file; duplicate valid timestamps are refused, not averaged. Missing or nonfinite CPU cells are counted within the windows and excluded per service. Unsorted rows are supported. The replay loads the file into memory.
 
-Compare `[split−120, split)` with `[split, split+120)`. A service needs at least 60 finite measurements on **each** side. Rank signed after-minus-before median increases in input units, not percentages or absolute magnitudes of decreases. A unique winner must have a positive increase at least as large as `--min-delta` (provisional RCAEval default: **5**). An exact top tie, inadequate counts or no qualifying increase yields abstention. Comparisons precede display; no rounding determines the winner. CPU shifts also occur in non-CPU incidents. The threshold is not calibrated for other sources. Correlate traffic, latency and deployment evidence before attributing cause.
+Compare `[split−120, split)` with `[split, split+120)`. A service needs at least 60 finite measurements on **each** side. Rank signed after-minus-before median increases in input units, not percentages or absolute magnitudes of decreases. A unique winner must have a positive increase at least as large as `--min-delta` (provisional RCAEval default: **5**). An exact top tie, inadequate counts or no qualifying increase yields abstention. Comparisons precede display; no rounding determines the winner. The report distinguishes inadequate sampling, a nonpositive best shift, a positive shift below threshold, and a qualifying tie. For an alert it gives the winning shift and compares the next eligible shift when one exists. CPU shifts also occur in non-CPU incidents. The threshold is not calibrated for other sources. Correlate traffic, latency and deployment evidence before attributing cause.
 
 ## Restart and evidence
 

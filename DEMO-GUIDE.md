@@ -8,7 +8,7 @@ npm run dry-recovery -- runs/demo-recovery-01
 (set -C; node dashboard.js runs/demo-recovery-01 > runs/demo-recovery-01/morning.html)
 ```
 
-The single recovery command runs a two-case synthetic queue. It waits for the second investigator checkpoint, kills its own child, restarts, asserts that the first case was skipped and that the second reused the exact receipt, and finishes the queue’s integrity audit. Show the printed receipt, open `morning.html` locally and expand both investigations. Synthetic findings are symptoms, not real incidents. The HTML has no script, external assets or analytics. Operator-supplied workflow or benchmark evidence is optional: `node dashboard.js RUN WORKFLOW_JSON SCORE_JSON`; use `-` for an omitted workflow. Review identifiers before sharing.
+The single recovery command runs a two-case synthetic queue. It waits for the second investigator checkpoint, kills its own child, restarts, asserts that the first case was skipped and that the second reused the exact receipt, and finishes the queue’s integrity audit. Show the printed receipt and the `skipped` entry in `queue-events.jsonl`. In `replays/case-2/events.jsonl`, show the same investigator receipt on `completed` before the stop and `reused` after restart. Open `morning.html` locally and expand both investigations. Synthetic findings are symptoms, not real incidents. The HTML has no script, external assets or analytics. Operator-supplied workflow or benchmark evidence is optional: `node dashboard.js RUN WORKFLOW_JSON SCORE_JSON`; use `-` for an omitted workflow. Review identifiers before sharing.
 
 ## Revision-specific decision
 
