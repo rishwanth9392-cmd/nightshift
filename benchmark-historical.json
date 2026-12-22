@@ -1,0 +1,950 @@
+{
+  "partition": "historical",
+  "key": "8e568ea4eaedbce7251ada9b1447e4f509b3795ab4d299092f19a8a1cac7b8b2",
+  "methods": {
+    "post-median/v1": {
+      "total": {
+        "total": 270,
+        "alerts": 270,
+        "abstentions": 0,
+        "failures": 0,
+        "hits": 142,
+        "coverage": {
+          "numerator": 270,
+          "denominator": 270,
+          "value": 1
+        },
+        "alertPrecision": {
+          "numerator": 142,
+          "denominator": 270,
+          "value": 0.5259259259259259
+        },
+        "top1HitRate": {
+          "numerator": 142,
+          "denominator": 270,
+          "value": 0.5259259259259259
+        },
+        "incorrect": 128
+      },
+      "application": {
+        "RE2-OB": {
+          "total": 90,
+          "alerts": 90,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 23,
+          "coverage": {
+            "numerator": 90,
+            "denominator": 90,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 23,
+            "denominator": 90,
+            "value": 0.25555555555555554
+          },
+          "top1HitRate": {
+            "numerator": 23,
+            "denominator": 90,
+            "value": 0.25555555555555554
+          },
+          "incorrect": 67
+        },
+        "RE2-TT": {
+          "total": 90,
+          "alerts": 90,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 65,
+          "coverage": {
+            "numerator": 90,
+            "denominator": 90,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 65,
+            "denominator": 90,
+            "value": 0.7222222222222222
+          },
+          "top1HitRate": {
+            "numerator": 65,
+            "denominator": 90,
+            "value": 0.7222222222222222
+          },
+          "incorrect": 25
+        },
+        "RE2-SS": {
+          "total": 90,
+          "alerts": 90,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 54,
+          "coverage": {
+            "numerator": 90,
+            "denominator": 90,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 54,
+            "denominator": 90,
+            "value": 0.6
+          },
+          "top1HitRate": {
+            "numerator": 54,
+            "denominator": 90,
+            "value": 0.6
+          },
+          "incorrect": 36
+        }
+      },
+      "fault": {
+        "loss": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 5,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 5,
+            "denominator": 45,
+            "value": 0.1111111111111111
+          },
+          "top1HitRate": {
+            "numerator": 5,
+            "denominator": 45,
+            "value": 0.1111111111111111
+          },
+          "incorrect": 40
+        },
+        "mem": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 36,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 36,
+            "denominator": 45,
+            "value": 0.8
+          },
+          "top1HitRate": {
+            "numerator": 36,
+            "denominator": 45,
+            "value": 0.8
+          },
+          "incorrect": 9
+        },
+        "delay": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 6,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 6,
+            "denominator": 45,
+            "value": 0.13333333333333333
+          },
+          "top1HitRate": {
+            "numerator": 6,
+            "denominator": 45,
+            "value": 0.13333333333333333
+          },
+          "incorrect": 39
+        },
+        "socket": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 31,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 31,
+            "denominator": 45,
+            "value": 0.6888888888888889
+          },
+          "top1HitRate": {
+            "numerator": 31,
+            "denominator": 45,
+            "value": 0.6888888888888889
+          },
+          "incorrect": 14
+        },
+        "disk": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 30,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 30,
+            "denominator": 45,
+            "value": 0.6666666666666666
+          },
+          "top1HitRate": {
+            "numerator": 30,
+            "denominator": 45,
+            "value": 0.6666666666666666
+          },
+          "incorrect": 15
+        },
+        "cpu": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 34,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 34,
+            "denominator": 45,
+            "value": 0.7555555555555555
+          },
+          "top1HitRate": {
+            "numerator": 34,
+            "denominator": 45,
+            "value": 0.7555555555555555
+          },
+          "incorrect": 11
+        }
+      }
+    },
+    "delta/v1": {
+      "total": {
+        "total": 270,
+        "alerts": 270,
+        "abstentions": 0,
+        "failures": 0,
+        "hits": 197,
+        "coverage": {
+          "numerator": 270,
+          "denominator": 270,
+          "value": 1
+        },
+        "alertPrecision": {
+          "numerator": 197,
+          "denominator": 270,
+          "value": 0.7296296296296296
+        },
+        "top1HitRate": {
+          "numerator": 197,
+          "denominator": 270,
+          "value": 0.7296296296296296
+        },
+        "incorrect": 73
+      },
+      "application": {
+        "RE2-OB": {
+          "total": 90,
+          "alerts": 90,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 65,
+          "coverage": {
+            "numerator": 90,
+            "denominator": 90,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 65,
+            "denominator": 90,
+            "value": 0.7222222222222222
+          },
+          "top1HitRate": {
+            "numerator": 65,
+            "denominator": 90,
+            "value": 0.7222222222222222
+          },
+          "incorrect": 25
+        },
+        "RE2-TT": {
+          "total": 90,
+          "alerts": 90,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 67,
+          "coverage": {
+            "numerator": 90,
+            "denominator": 90,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 67,
+            "denominator": 90,
+            "value": 0.7444444444444445
+          },
+          "top1HitRate": {
+            "numerator": 67,
+            "denominator": 90,
+            "value": 0.7444444444444445
+          },
+          "incorrect": 23
+        },
+        "RE2-SS": {
+          "total": 90,
+          "alerts": 90,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 65,
+          "coverage": {
+            "numerator": 90,
+            "denominator": 90,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 65,
+            "denominator": 90,
+            "value": 0.7222222222222222
+          },
+          "top1HitRate": {
+            "numerator": 65,
+            "denominator": 90,
+            "value": 0.7222222222222222
+          },
+          "incorrect": 25
+        }
+      },
+      "fault": {
+        "loss": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 5,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 5,
+            "denominator": 45,
+            "value": 0.1111111111111111
+          },
+          "top1HitRate": {
+            "numerator": 5,
+            "denominator": 45,
+            "value": 0.1111111111111111
+          },
+          "incorrect": 40
+        },
+        "mem": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 45,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "incorrect": 0
+        },
+        "delay": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 12,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 12,
+            "denominator": 45,
+            "value": 0.26666666666666666
+          },
+          "top1HitRate": {
+            "numerator": 12,
+            "denominator": 45,
+            "value": 0.26666666666666666
+          },
+          "incorrect": 33
+        },
+        "socket": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 45,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "incorrect": 0
+        },
+        "disk": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 45,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "incorrect": 0
+        },
+        "cpu": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 45,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "incorrect": 0
+        }
+      }
+    },
+    "rcaeval-cpu/1": {
+      "total": {
+        "total": 270,
+        "alerts": 179,
+        "abstentions": 91,
+        "failures": 0,
+        "hits": 178,
+        "coverage": {
+          "numerator": 179,
+          "denominator": 270,
+          "value": 0.662962962962963
+        },
+        "alertPrecision": {
+          "numerator": 178,
+          "denominator": 179,
+          "value": 0.994413407821229
+        },
+        "top1HitRate": {
+          "numerator": 178,
+          "denominator": 270,
+          "value": 0.6592592592592592
+        },
+        "incorrect": 1
+      },
+      "application": {
+        "RE2-OB": {
+          "total": 90,
+          "alerts": 58,
+          "abstentions": 32,
+          "failures": 0,
+          "hits": 58,
+          "coverage": {
+            "numerator": 58,
+            "denominator": 90,
+            "value": 0.6444444444444445
+          },
+          "alertPrecision": {
+            "numerator": 58,
+            "denominator": 58,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 58,
+            "denominator": 90,
+            "value": 0.6444444444444445
+          },
+          "incorrect": 0
+        },
+        "RE2-TT": {
+          "total": 90,
+          "alerts": 61,
+          "abstentions": 29,
+          "failures": 0,
+          "hits": 60,
+          "coverage": {
+            "numerator": 61,
+            "denominator": 90,
+            "value": 0.6777777777777778
+          },
+          "alertPrecision": {
+            "numerator": 60,
+            "denominator": 61,
+            "value": 0.9836065573770492
+          },
+          "top1HitRate": {
+            "numerator": 60,
+            "denominator": 90,
+            "value": 0.6666666666666666
+          },
+          "incorrect": 1
+        },
+        "RE2-SS": {
+          "total": 90,
+          "alerts": 60,
+          "abstentions": 30,
+          "failures": 0,
+          "hits": 60,
+          "coverage": {
+            "numerator": 60,
+            "denominator": 90,
+            "value": 0.6666666666666666
+          },
+          "alertPrecision": {
+            "numerator": 60,
+            "denominator": 60,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 60,
+            "denominator": 90,
+            "value": 0.6666666666666666
+          },
+          "incorrect": 0
+        }
+      },
+      "fault": {
+        "loss": {
+          "total": 45,
+          "alerts": 1,
+          "abstentions": 44,
+          "failures": 0,
+          "hits": 0,
+          "coverage": {
+            "numerator": 1,
+            "denominator": 45,
+            "value": 0.022222222222222223
+          },
+          "alertPrecision": {
+            "numerator": 0,
+            "denominator": 1,
+            "value": 0
+          },
+          "top1HitRate": {
+            "numerator": 0,
+            "denominator": 45,
+            "value": 0
+          },
+          "incorrect": 1
+        },
+        "mem": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 45,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "incorrect": 0
+        },
+        "delay": {
+          "total": 45,
+          "alerts": 0,
+          "abstentions": 45,
+          "failures": 0,
+          "hits": 0,
+          "coverage": {
+            "numerator": 0,
+            "denominator": 45,
+            "value": 0
+          },
+          "alertPrecision": {
+            "numerator": 0,
+            "denominator": 0,
+            "value": null
+          },
+          "top1HitRate": {
+            "numerator": 0,
+            "denominator": 45,
+            "value": 0
+          },
+          "incorrect": 0
+        },
+        "socket": {
+          "total": 45,
+          "alerts": 44,
+          "abstentions": 1,
+          "failures": 0,
+          "hits": 44,
+          "coverage": {
+            "numerator": 44,
+            "denominator": 45,
+            "value": 0.9777777777777777
+          },
+          "alertPrecision": {
+            "numerator": 44,
+            "denominator": 44,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 44,
+            "denominator": 45,
+            "value": 0.9777777777777777
+          },
+          "incorrect": 0
+        },
+        "disk": {
+          "total": 45,
+          "alerts": 44,
+          "abstentions": 1,
+          "failures": 0,
+          "hits": 44,
+          "coverage": {
+            "numerator": 44,
+            "denominator": 45,
+            "value": 0.9777777777777777
+          },
+          "alertPrecision": {
+            "numerator": 44,
+            "denominator": 44,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 44,
+            "denominator": 45,
+            "value": 0.9777777777777777
+          },
+          "incorrect": 0
+        },
+        "cpu": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 45,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "incorrect": 0
+        }
+      }
+    },
+    "adaptive-mad/v1": {
+      "total": {
+        "total": 270,
+        "alerts": 179,
+        "abstentions": 91,
+        "failures": 0,
+        "hits": 178,
+        "coverage": {
+          "numerator": 179,
+          "denominator": 270,
+          "value": 0.662962962962963
+        },
+        "alertPrecision": {
+          "numerator": 178,
+          "denominator": 179,
+          "value": 0.994413407821229
+        },
+        "top1HitRate": {
+          "numerator": 178,
+          "denominator": 270,
+          "value": 0.6592592592592592
+        },
+        "incorrect": 1
+      },
+      "application": {
+        "RE2-OB": {
+          "total": 90,
+          "alerts": 58,
+          "abstentions": 32,
+          "failures": 0,
+          "hits": 58,
+          "coverage": {
+            "numerator": 58,
+            "denominator": 90,
+            "value": 0.6444444444444445
+          },
+          "alertPrecision": {
+            "numerator": 58,
+            "denominator": 58,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 58,
+            "denominator": 90,
+            "value": 0.6444444444444445
+          },
+          "incorrect": 0
+        },
+        "RE2-TT": {
+          "total": 90,
+          "alerts": 61,
+          "abstentions": 29,
+          "failures": 0,
+          "hits": 60,
+          "coverage": {
+            "numerator": 61,
+            "denominator": 90,
+            "value": 0.6777777777777778
+          },
+          "alertPrecision": {
+            "numerator": 60,
+            "denominator": 61,
+            "value": 0.9836065573770492
+          },
+          "top1HitRate": {
+            "numerator": 60,
+            "denominator": 90,
+            "value": 0.6666666666666666
+          },
+          "incorrect": 1
+        },
+        "RE2-SS": {
+          "total": 90,
+          "alerts": 60,
+          "abstentions": 30,
+          "failures": 0,
+          "hits": 60,
+          "coverage": {
+            "numerator": 60,
+            "denominator": 90,
+            "value": 0.6666666666666666
+          },
+          "alertPrecision": {
+            "numerator": 60,
+            "denominator": 60,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 60,
+            "denominator": 90,
+            "value": 0.6666666666666666
+          },
+          "incorrect": 0
+        }
+      },
+      "fault": {
+        "loss": {
+          "total": 45,
+          "alerts": 1,
+          "abstentions": 44,
+          "failures": 0,
+          "hits": 0,
+          "coverage": {
+            "numerator": 1,
+            "denominator": 45,
+            "value": 0.022222222222222223
+          },
+          "alertPrecision": {
+            "numerator": 0,
+            "denominator": 1,
+            "value": 0
+          },
+          "top1HitRate": {
+            "numerator": 0,
+            "denominator": 45,
+            "value": 0
+          },
+          "incorrect": 1
+        },
+        "mem": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 45,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "incorrect": 0
+        },
+        "delay": {
+          "total": 45,
+          "alerts": 0,
+          "abstentions": 45,
+          "failures": 0,
+          "hits": 0,
+          "coverage": {
+            "numerator": 0,
+            "denominator": 45,
+            "value": 0
+          },
+          "alertPrecision": {
+            "numerator": 0,
+            "denominator": 0,
+            "value": null
+          },
+          "top1HitRate": {
+            "numerator": 0,
+            "denominator": 45,
+            "value": 0
+          },
+          "incorrect": 0
+        },
+        "socket": {
+          "total": 45,
+          "alerts": 44,
+          "abstentions": 1,
+          "failures": 0,
+          "hits": 44,
+          "coverage": {
+            "numerator": 44,
+            "denominator": 45,
+            "value": 0.9777777777777777
+          },
+          "alertPrecision": {
+            "numerator": 44,
+            "denominator": 44,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 44,
+            "denominator": 45,
+            "value": 0.9777777777777777
+          },
+          "incorrect": 0
+        },
+        "disk": {
+          "total": 45,
+          "alerts": 44,
+          "abstentions": 1,
+          "failures": 0,
+          "hits": 44,
+          "coverage": {
+            "numerator": 44,
+            "denominator": 45,
+            "value": 0.9777777777777777
+          },
+          "alertPrecision": {
+            "numerator": 44,
+            "denominator": 44,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 44,
+            "denominator": 45,
+            "value": 0.9777777777777777
+          },
+          "incorrect": 0
+        },
+        "cpu": {
+          "total": 45,
+          "alerts": 45,
+          "abstentions": 0,
+          "failures": 0,
+          "hits": 45,
+          "coverage": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "alertPrecision": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "top1HitRate": {
+            "numerator": 45,
+            "denominator": 45,
+            "value": 1
+          },
+          "incorrect": 0
+        }
+      }
+    }
+  }
+}
